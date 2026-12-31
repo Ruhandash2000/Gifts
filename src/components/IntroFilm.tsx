@@ -11,22 +11,26 @@ interface IntroFilmProps {
 
 const FILM_SRC = '/intro/film.mp4';
 const POSTER_SRC = '/intro/poster.webp';
-const LAP_BOOK_SRC = '/intro/08-opening-closed.webp';
+const LAP_BOOK_SRC = '/intro/final-lap.webp';
 
-// Exact album cover rectangle inside `08-opening-closed.webp` (756 x 1344, 9:16)
-const ART_W = 756;
-const ART_H = 1344;
+// Pixel-exact album cover rectangle measured from the final frame of `film.mp4` (720 x 1280, 9:16)
+const ART_W = 720;
+const ART_H = 1280;
 const PAGE_RECT = {
-  x: 0.305 * ART_W,
-  y: 0.363 * ART_H,
-  w: 0.386 * ART_W,
-  h: 0.301 * ART_H,
+  x: 219,
+  y: 590,
+  w: 279,
+  h: 386,
 };
 
 function computeCoverBox(vw: number, vh: number) {
-  const s = Math.max(vw / ART_W, vh / ART_H);
+  // Matches the video/image framing: full-bleed object-cover on mobile (< 768px),
+  // centered 9:16 frame (width = 56.25svh) on desktop (>= 768px).
+  const frameW = vw >= 768 ? Math.min(vw, vh * (ART_W / ART_H)) : vw;
+  const frameX = (vw - frameW) / 2;
+  const s = Math.max(frameW / ART_W, vh / ART_H);
   return {
-    x: (vw - ART_W * s) / 2 + PAGE_RECT.x * s,
+    x: frameX + (frameW - ART_W * s) / 2 + PAGE_RECT.x * s,
     y: (vh - ART_H * s) / 2 + PAGE_RECT.y * s,
     w: PAGE_RECT.w * s,
     h: PAGE_RECT.h * s,
@@ -128,8 +132,8 @@ export function IntroFilm({
   const handleTimeUpdate = () => {
     const v = videoRef.current;
     if (!v || filmEnded || !v.duration) return;
-    // Start dissolving smoothly into the lap book 0.8s before the video ends
-    if (v.duration - v.currentTime <= 0.8) {
+    // Hand off seamlessly on the final frame with zero visual cut
+    if (v.duration - v.currentTime <= 0.15) {
       setFilmEnded(true);
     }
   };
@@ -227,10 +231,10 @@ export function IntroFilm({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
-            className="book-stage fixed inset-0 z-30 overflow-hidden bg-[#F4F1EA]"
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="book-stage fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-[#F4F1EA]"
           >
-            {/* Approved hand-drawn overhead lap illustration */}
+            {/* Exact final frame of the film — zero visual jump */}
             <motion.img
               src={LAP_BOOK_SRC}
               alt=""
@@ -240,7 +244,7 @@ export function IntroFilm({
                 filter: bookOpen ? 'sepia(0.18) saturate(1.25)' : 'none',
               }}
               transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              className="pointer-events-none h-full w-full object-cover md:max-w-[56.25svh]"
             />
 
             {/* Soft watercolour colour bloom sweeping outward from the flower album */}
