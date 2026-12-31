@@ -52,18 +52,18 @@ const pageVariants = {
   enter: (dir: number) =>
     dir < 0
       ? {
-          rotateY: -112,
-          x: -6,
-          opacity: 0.96,
+          rotateY: -148,
+          x: -4,
+          opacity: 1,
           scale: 1,
           zIndex: 28,
-          boxShadow: '24px 0 42px -12px rgba(20,19,18,0.34)',
+          boxShadow: '28px 6px 46px -10px rgba(20,19,18,0.34)',
         }
       : {
           rotateY: 0,
           x: 0,
           opacity: 1,
-          scale: 0.992,
+          scale: 0.994,
           zIndex: 5,
           boxShadow: '0 0 0 rgba(20,19,18,0)',
         },
@@ -74,32 +74,32 @@ const pageVariants = {
     scale: 1,
     zIndex: 12,
     boxShadow: '0 0 0 rgba(20,19,18,0)',
-    transition: { duration: 0.72, ease: PAGE_EASE },
+    transition: { duration: 0.78, ease: PAGE_EASE },
   },
   exit: (dir: number) =>
     dir > 0
       ? {
-          rotateY: -118,
-          x: -8,
-          opacity: 0.06,
+          rotateY: -152,
+          x: -6,
+          opacity: 0,
           scale: 1,
           zIndex: 30,
-          boxShadow: '28px 10px 48px -10px rgba(20,19,18,0.38)',
+          boxShadow: '32px 12px 54px -10px rgba(20,19,18,0.4)',
           transition: {
-            rotateY: { duration: 0.72, ease: [0.32, 0.04, 0.24, 1] as const },
-            opacity: { duration: 0.42, delay: 0.32, ease: 'easeOut' as const },
-            x: { duration: 0.72, ease: PAGE_EASE },
-            boxShadow: { duration: 0.55, ease: 'easeOut' as const },
+            rotateY: { duration: 0.78, ease: [0.3, 0.02, 0.2, 1] as const },
+            opacity: { duration: 0.24, delay: 0.54, ease: 'easeOut' as const },
+            x: { duration: 0.78, ease: PAGE_EASE },
+            boxShadow: { duration: 0.6, ease: 'easeOut' as const },
           },
         }
       : {
           rotateY: 0,
           x: 0,
-          opacity: 0.92,
-          scale: 0.992,
+          opacity: 0.96,
+          scale: 0.994,
           zIndex: 5,
           boxShadow: '0 0 0 rgba(20,19,18,0)',
-          transition: { duration: 0.55, ease: PAGE_EASE },
+          transition: { duration: 0.58, ease: PAGE_EASE },
         },
 };
 
@@ -447,6 +447,37 @@ export function Album({
       {/* Subtle static film grain */}
       <div className="film-grain pointer-events-none fixed inset-0 z-0 opacity-[0.025]" />
 
+      {/* Delicate drifting rose petals in the quiet ambient backdrop */}
+      {!prefersReduced && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          {[
+            { left: '10%', delay: '0s', dur: '17s', size: 12 },
+            { left: '28%', delay: '-6s', dur: '20s', size: 10 },
+            { left: '74%', delay: '-11s', dur: '18s', size: 12 },
+            { left: '89%', delay: '-3s', dur: '22s', size: 11 },
+          ].map((pt, i) => (
+            <svg
+              key={i}
+              viewBox="0 0 16 20"
+              width={pt.size}
+              height={Math.round(pt.size * 1.25)}
+              className="ambient-petal absolute top-0"
+              style={{
+                left: pt.left,
+                animationDelay: pt.delay,
+                animationDuration: pt.dur,
+              }}
+            >
+              <path
+                d="M8 1 C13 4, 15 11, 8 19 C1 11, 3 4, 8 1 Z"
+                fill={ambient.accent}
+                opacity="0.45"
+              />
+            </svg>
+          ))}
+        </div>
+      )}
+
       {/* Top minimal header — aligned to exact book width, custom flower emblem instead of text */}
       <header
         className={`relative z-20 flex items-center justify-between pt-4 sm:pt-6 ${columnWidthClass}`}
@@ -481,6 +512,15 @@ export function Album({
         className="book-stage relative z-10 flex w-full flex-1 items-center justify-center py-2 touch-pan-y"
       >
         <div className={`relative h-[min(73svh,610px)] sm:h-[min(75svh,660px)] ${columnWidthClass}`}>
+          {/* Soft warm breathing glow aura behind the book */}
+          <div
+            aria-hidden="true"
+            className="book-aura pointer-events-none absolute -inset-8 -z-10 rounded-[28px] blur-3xl transition-colors duration-1000"
+            style={{
+              background: `radial-gradient(circle at 50% 45%, ${ambient.accent}33 0%, ${ambient.secondary}44 45%, transparent 75%)`,
+            }}
+          />
+
           {/* Dynamic physical stacked paper edges: left grows as read, right thins to 0 at the end */}
           {leftStackPx > 0 && (
             <div
@@ -537,12 +577,32 @@ export function Album({
                 exit={prefersReduced ? { opacity: 0 } : 'exit'}
                 style={{
                   transformOrigin: 'left center',
-                  backfaceVisibility: 'hidden',
-                  WebkitBackfaceVisibility: 'hidden',
+                  transformStyle: 'preserve-3d',
                   willChange: 'transform, opacity',
                 }}
-                className="absolute inset-0 overflow-hidden rounded-[3px] bg-[#FBF9F4]"
+                className="absolute inset-0 rounded-[6px]"
               >
+                {/* Physical BACK side of the turning cotton paper sheet (visible past 90deg!) */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    transform: 'rotateY(180deg)',
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    background:
+                      'linear-gradient(90deg, #E8E2D6 0%, #F4F0E7 32%, #EFEAE0 88%, #E2DBD0 100%)',
+                  }}
+                  className="pointer-events-none absolute inset-0 rounded-[6px] border border-[var(--hairline)]"
+                />
+
+                {/* Physical FRONT face of the page */}
+                <div
+                  style={{
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                  }}
+                  className="relative h-full w-full overflow-hidden rounded-[6px] bg-[#FBF9F4]"
+                >
                 {/* Dynamic fold lighting gradient that appears while dragging/turning */}
                 <div
                   aria-hidden="true"
@@ -717,6 +777,7 @@ export function Album({
                     />
                   </button>
                 )}
+                </div>
               </motion.div>
             </AnimatePresence>
 
