@@ -273,12 +273,20 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
     }
   };
 
+  const handlePointerCancel = () => {
+    swipeStartRef.current = null;
+  };
+
   const progressPct = (pageIndex / Math.max(1, totalPages - 1)) * 100;
 
   return (
     <div
       className="relative flex h-[100svh] w-full flex-col items-center justify-between overflow-hidden select-none transition-colors duration-1000"
-      style={{ backgroundColor: ambient.primary }}
+      style={{
+        backgroundColor: ambient.primary,
+        paddingTop: 'env(safe-area-inset-top)',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+      }}
     >
       {/* Dynamic soft watercolour ambient gradient matching the active page's photo palette */}
       <div
@@ -303,7 +311,7 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
             type="button"
             onClick={onToggleAudio}
             aria-label={isMuted ? 'Unmute music' : 'Mute music'}
-            className="font-ui inline-flex h-11 min-w-[48px] items-center justify-center rounded-full bg-[#FBF9F4]/65 px-3 text-[0.7rem] uppercase tracking-[0.16em] text-[#5C5852] backdrop-blur-sm transition-colors hover:text-[#1E1D1B]"
+            className="font-ui inline-flex h-11 min-w-[48px] items-center justify-center rounded-full bg-[#FBF9F4]/90 px-3 text-[0.7rem] uppercase tracking-[0.16em] text-[#5C5852] shadow-sm transition-colors hover:text-[#1E1D1B]"
           >
             {isMuted ? '♪ off' : '♪ on'}
           </button>
@@ -314,6 +322,7 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
       <main
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         className="book-stage relative z-10 flex flex-1 w-full items-center justify-center px-4 py-2 touch-pan-y"
       >
         <div className="relative h-[min(73svh,610px)] w-[min(89vw,395px)] sm:h-[min(76svh,670px)] sm:w-[min(84vw,465px)]">
@@ -339,8 +348,8 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
               }}
             />
 
-            {/* 3D Animated Turning Page */}
-            <AnimatePresence initial={false} custom={direction} mode="popLayout">
+            {/* 3D Animated Turning Page (WebKit / iOS Safari GPU-safe mode="sync") */}
+            <AnimatePresence initial={false} custom={direction} mode="sync">
               <motion.div
                 key={pageIndex}
                 custom={direction}
@@ -351,6 +360,8 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
                 style={{
                   transformOrigin: 'left center',
                   backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                  willChange: 'transform, opacity',
                 }}
                 className="absolute inset-0 overflow-hidden rounded-[3px] bg-[#FBF9F4]"
               >
@@ -403,7 +414,7 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
             onClick={goPrev}
             disabled={pageIndex === 0}
             aria-label="Previous page"
-            className="font-ui inline-flex h-12 min-w-[48px] items-center justify-center rounded-full bg-[#FBF9F4]/75 px-4 text-lg text-[#1E1D1B] shadow-sm backdrop-blur-sm transition-opacity disabled:opacity-30"
+            className="font-ui inline-flex h-12 min-w-[48px] items-center justify-center rounded-full bg-[#FBF9F4]/90 px-4 text-lg text-[#1E1D1B] shadow-sm transition-opacity disabled:opacity-30"
           >
             ‹
           </button>
@@ -440,7 +451,7 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
             onClick={goNext}
             disabled={pageIndex === totalPages - 1}
             aria-label="Next page"
-            className="font-ui inline-flex h-12 min-w-[48px] items-center justify-center rounded-full bg-[#FBF9F4]/75 px-4 text-lg text-[#1E1D1B] shadow-sm backdrop-blur-sm transition-opacity disabled:opacity-30"
+            className="font-ui inline-flex h-12 min-w-[48px] items-center justify-center rounded-full bg-[#FBF9F4]/90 px-4 text-lg text-[#1E1D1B] shadow-sm transition-opacity disabled:opacity-30"
           >
             ›
           </button>

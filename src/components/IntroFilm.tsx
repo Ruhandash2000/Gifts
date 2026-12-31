@@ -13,14 +13,14 @@ const FILM_SRC = '/intro/film.mp4';
 const POSTER_SRC = '/intro/poster.webp';
 const LAP_BOOK_SRC = '/intro/final-lap.webp';
 
-// Pixel-exact album cover rectangle scaled for the Full HD 1080 x 1920 binary film (9:16)
-const ART_W = 1080;
-const ART_H = 1920;
+// Pixel-exact album cover rectangle for the iPhone-safe 720 x 1280 binary film (9:16)
+const ART_W = 720;
+const ART_H = 1280;
 const PAGE_RECT = {
-  x: 329,
-  y: 885,
-  w: 419,
-  h: 579,
+  x: 219,
+  y: 590,
+  w: 279,
+  h: 386,
 };
 
 function computeCoverBox(vw: number, vh: number) {
@@ -58,6 +58,7 @@ export function IntroFilm({
 
   const [showPrompt, setShowPrompt] = useState(false);
   const [started, setStarted] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
   const [canSkip, setCanSkip] = useState(false);
   const [filmEnded, setFilmEnded] = useState(false);
   const [bookOpen, setBookOpen] = useState(false);
@@ -121,11 +122,17 @@ export function IntroFilm({
     }
     const v = videoRef.current;
     if (v) {
-      v.currentTime = 0;
-      v.play().catch(() => {
-        // Fallback if video fails to play
-        setFilmEnded(true);
-      });
+      setIsBuffering(true);
+      // Do NOT set v.currentTime = 0 before play on iOS Safari — it triggers a seek stall.
+      const playPromise = v.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => setIsBuffering(false))
+          .catch(() => {
+            setIsBuffering(false);
+            setFilmEnded(true);
+          });
+      }
     }
   };
 
@@ -197,12 +204,21 @@ export function IntroFilm({
           poster={POSTER_SRC}
           playsInline
           muted
-          preload="auto"
+          preload="metadata"
+          onPlaying={() => setIsBuffering(false)}
+          onWaiting={() => setIsBuffering(true)}
           onTimeUpdate={handleTimeUpdate}
           onEnded={() => setFilmEnded(true)}
           onError={() => setFilmEnded(true)}
           className="relative z-10 h-full w-full object-cover md:max-w-[56.25svh] md:shadow-[0_0_90px_rgba(244,241,234,0.95)]"
         />
+
+        {/* Quiet buffering indicator only if mobile network is slow */}
+        {started && isBuffering && !filmEnded && (
+          <div className="font-ui pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-[#F4F1EA]/90 px-4 py-1.5 text-[0.68rem] uppercase tracking-[0.2em] text-[#5C5852]">
+            Loading…
+          </div>
+        )}
 
         {/* Subtle warm paper grain overlay */}
         <div className="film-grain pointer-events-none fixed inset-0 z-10 opacity-[0.03]" />

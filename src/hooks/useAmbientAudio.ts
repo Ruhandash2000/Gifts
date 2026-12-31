@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const AUDIO_SRC = '/audio/ambient.m4a';
-const TARGET_VOLUME = 0.52;
-const FADE_MS = 2000;
+const TARGET_VOLUME = 0.55;
+const FADE_MS = 1800;
 
 /**
- * Starts ambient instrumental audio strictly inside a user tap handler
- * so mobile browsers permit playback. Gracefully no-ops if no audio file
- * is present yet at `/audio/ambient.m4a`.
+ * Mobile & iOS-Safari-safe ambient audio controller.
+ * - Starts strictly inside a user tap handler so iOS Safari unlocks playback.
+ * - Uses `muted` + `pause()` directly for mute toggle (since iOS ignores programmatic `audio.volume`).
  */
 export function useAmbientAudio() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fadeFrameRef = useRef<number | null>(null);
-  const availableRef = useRef(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
@@ -29,34 +28,36 @@ export function useAmbientAudio() {
       const audio = new Audio(AUDIO_SRC);
       audio.loop = true;
       audio.preload = 'none';
-      audio.volume = 0;
-      audio.addEventListener('error', () => {
-        availableRef.current = false;
-        setIsPlaying(false);
-      });
+      audio.setAttribute('playsinline', 'true');
       audioRef.current = audio;
     }
     return audioRef.current;
   }, []);
 
-  const fadeTo = useCallback((target: number, durationMs = FADE_MS) => {
+  const fadeInDesktop = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
     stopFade();
-    const startVol = audio.volume;
+    // On desktop browsers where volume is writable, ramp gently from 0 -> TARGET_VOLUME.
+    // On iOS Safari, volume is read-only (stays 1.0) so playback still works cleanly.
+    try {
+      audio.volume = 0.05;
+    } catch {
+      return;
+    }
     const startTime = performance.now();
-
     const step = (now: number) => {
-      const t = Math.min(1, (now - startTime) / durationMs);
+      const t = Math.min(1, (now - startTime) / FADE_MS);
       const eased = 1 - Math.pow(1 - t, 3);
-      audio.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * eased));
+      try {
+        audio.volume = Math.max(0.05, Math.min(1, 0.05 + (TARGET_VOLUME - 0.05) * eased));
+      } catch {
+        return;
+      }
       if (t < 1) {
         fadeFrameRef.current = requestAnimationFrame(step);
       } else {
         fadeFrameRef.current = null;
-        if (target === 0 && audio.muted === false) {
-          audio.pause();
-        }
       }
     };
     fadeFrameRef.current = requestAnimationFrame(step);
@@ -64,25 +65,21 @@ export function useAmbientAudio() {
 
   const start = useCallback(() => {
     setHasStarted(true);
-    if (!availableRef.current) return;
     const audio = ensureAudio();
     audio.muted = false;
     setIsMuted(false);
-    const playPromise = audio.play();
-    if (playPromise && typeof playPromise.then === 'function') {
-      playPromise
-        .then(() => {
-          setIsPlaying(true);
-          fadeTo(TARGET_VOLUME, FADE_MS);
-        })
-        .catch(() => {
-          setIsPlaying(false);
-        });
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        setIsPlaying(true);
+        fadeInDesktop();
+      }).catch(() => {
+        setIsPlaying(false);
+      });
     }
-  }, [ensureAudio, fadeTo]);
+  }, [ensureAudio, fadeInDesktop]);
 
   const toggleMute = useCallback(() => {
-    if (!availableRef.current) return;
     const audio = ensureAudio();
     if (!hasStarted || audio.paused) {
       start();
@@ -91,13 +88,18 @@ export function useAmbientAudio() {
     if (isMuted) {
       audio.muted = false;
       setIsMuted(false);
-      setIsPlaying(true);
-      fadeTo(TARGET_VOLUME, 600);
+      audio
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => {});
     } else {
+      stopFade();
+      audio.muted = true;
+      audio.pause();
       setIsMuted(true);
-      fadeTo(0, 450);
+      setIsPlaying(false);
     }
-  }, [ensureAudio, fadeTo, hasStarted, isMuted, start]);
+  }, [ensureAudio, hasStarted, isMuted, start]);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -106,13 +108,10 @@ export function useAmbientAudio() {
       if (document.hidden) {
         stopFade();
         audio.pause();
-      } else if (!isMuted && availableRef.current) {
+      } else if (!isMuted) {
         audio
           .play()
-          .then(() => {
-            setIsPlaying(true);
-            fadeTo(TARGET_VOLUME, 800);
-          })
+          .then(() => setIsPlaying(true))
           .catch(() => {});
       }
     };
@@ -122,7 +121,7 @@ export function useAmbientAudio() {
       stopFade();
       audioRef.current?.pause();
     };
-  }, [fadeTo, hasStarted, isMuted]);
+  }, [hasStarted, isMuted]);
 
   return { isPlaying, isMuted, hasStarted, start, toggleMute };
 }
