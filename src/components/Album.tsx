@@ -39,30 +39,55 @@ const PAGE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const pageVariants = {
   enter: (dir: number) =>
     dir < 0
-      ? { rotateY: -92, opacity: 0.35, scale: 1, zIndex: 20 }
-      : { rotateY: 0, opacity: 0.55, scale: 0.985, zIndex: 5 },
+      ? {
+          rotateY: -112,
+          x: -6,
+          opacity: 0.96,
+          scale: 1,
+          zIndex: 28,
+          boxShadow: '24px 0 42px -12px rgba(20,19,18,0.34)',
+        }
+      : {
+          rotateY: 0,
+          x: 0,
+          opacity: 1,
+          scale: 0.992,
+          zIndex: 5,
+          boxShadow: '0 0 0 rgba(20,19,18,0)',
+        },
   center: {
     rotateY: 0,
+    x: 0,
     opacity: 1,
     scale: 1,
-    zIndex: 10,
-    transition: { duration: 0.65, ease: PAGE_EASE },
+    zIndex: 12,
+    boxShadow: '0 0 0 rgba(20,19,18,0)',
+    transition: { duration: 0.72, ease: PAGE_EASE },
   },
   exit: (dir: number) =>
     dir > 0
       ? {
-          rotateY: -98,
-          opacity: 0.08,
+          rotateY: -118,
+          x: -8,
+          opacity: 0.06,
           scale: 1,
-          zIndex: 25,
-          transition: { duration: 0.65, ease: PAGE_EASE },
+          zIndex: 30,
+          boxShadow: '28px 10px 48px -10px rgba(20,19,18,0.38)',
+          transition: {
+            rotateY: { duration: 0.72, ease: [0.32, 0.04, 0.24, 1] as const },
+            opacity: { duration: 0.42, delay: 0.32, ease: 'easeOut' as const },
+            x: { duration: 0.72, ease: PAGE_EASE },
+            boxShadow: { duration: 0.55, ease: 'easeOut' as const },
+          },
         }
       : {
           rotateY: 0,
-          opacity: 0.45,
-          scale: 0.985,
+          x: 0,
+          opacity: 0.92,
+          scale: 0.992,
           zIndex: 5,
-          transition: { duration: 0.52, ease: PAGE_EASE },
+          boxShadow: '0 0 0 rgba(20,19,18,0)',
+          transition: { duration: 0.55, ease: PAGE_EASE },
         },
 };
 
@@ -234,8 +259,9 @@ export function Album({
   const [direction, setDirection] = useState(1);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [activeTokenChapter, setActiveTokenChapter] = useState<string | null>(null);
+  const [dragTilt, setDragTilt] = useState(0);
 
-  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
 
   const goToPage = useCallback(
     (next: number) => {
@@ -302,15 +328,40 @@ export function Album({
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    swipeStartRef.current = { x: e.clientX, y: e.clientY };
+    if ((e.target as HTMLElement).closest('button, input, a')) return;
+    swipeStartRef.current = { x: e.clientX, y: e.clientY, active: true };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    const start = swipeStartRef.current;
+    if (!start || !start.active) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dy) > Math.abs(dx) * 1.4 && Math.abs(dy) > 14) {
+      start.active = false;
+      setDragTilt(0);
+      return;
+    }
+    // Live physical page-lift tilt following the finger
+    if (dx < 0 && pageIndex < totalPages - 1) {
+      const ratio = Math.min(1, Math.abs(dx) / 180);
+      setDragTilt(-ratio * 26);
+    } else if (dx > 0 && pageIndex > 0) {
+      const ratio = Math.min(1, dx / 180);
+      setDragTilt(ratio * 10);
+    } else {
+      setDragTilt(0);
+    }
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
-    if (!swipeStartRef.current) return;
-    const dx = e.clientX - swipeStartRef.current.x;
-    const dy = e.clientY - swipeStartRef.current.y;
+    const start = swipeStartRef.current;
     swipeStartRef.current = null;
-    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+    setDragTilt(0);
+    if (!start || !start.active) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.1) {
       if (dx < 0) goNext();
       else goPrev();
     }
@@ -318,6 +369,7 @@ export function Album({
 
   const handlePointerCancel = () => {
     swipeStartRef.current = null;
+    setDragTilt(0);
   };
 
   const progressRatio = pageIndex / Math.max(1, totalPages - 1);
@@ -378,6 +430,7 @@ export function Album({
       {/* Center Stage: Physical Keepsake Album Book */}
       <main
         onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
         className="book-stage relative z-10 flex w-full flex-1 items-center justify-center py-2 touch-pan-y"
@@ -399,26 +452,43 @@ export function Album({
             />
           )}
 
-          {/* Book base sheet */}
-          <div className="relative h-full w-full rounded-[3px] rounded-l-[2px] bg-[#FBF9F4] shadow-[0_24px_60px_-24px_rgba(20,19,18,0.34),0_6px_18px_-8px_rgba(20,19,18,0.14)] ring-1 ring-[#D9D4CA]/80">
+          {/* Book base sheet — own 3D perspective so turning leaf visibly lifts in 3D space */}
+          <div
+            className="relative h-full w-full rounded-[3px] rounded-l-[2px] bg-[#FBF9F4] shadow-[0_24px_60px_-24px_rgba(20,19,18,0.34),0_6px_18px_-8px_rgba(20,19,18,0.14)] ring-1 ring-[#D9D4CA]/80"
+            style={{ perspective: '1250px', transformStyle: 'preserve-3d' }}
+          >
             {/* Subtle clothbound left spine crease */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 left-0 z-30 w-5 rounded-l-[2px]"
               style={{
                 background:
-                  'linear-gradient(90deg, rgba(30,29,27,0.12) 0%, rgba(30,29,27,0.03) 38%, rgba(255,255,255,0.22) 60%, transparent 100%)',
+                  'linear-gradient(90deg, rgba(30,29,27,0.14) 0%, rgba(30,29,27,0.04) 38%, rgba(255,255,255,0.24) 60%, transparent 100%)',
               }}
             />
 
-            {/* 3D Animated Turning Page (WebKit / iOS Safari GPU-safe mode="sync") */}
+            {/* 3D Animated Turning Page with live drag-lift + dynamic lighting shadow */}
             <AnimatePresence initial={false} custom={direction} mode="sync">
               <motion.div
                 key={pageIndex}
                 custom={direction}
                 variants={prefersReduced ? undefined : pageVariants}
                 initial={prefersReduced ? { opacity: 0 } : 'enter'}
-                animate={prefersReduced ? { opacity: 1 } : 'center'}
+                animate={
+                  prefersReduced
+                    ? { opacity: 1 }
+                    : dragTilt !== 0
+                      ? {
+                          rotateY: dragTilt,
+                          zIndex: 18,
+                          boxShadow:
+                            dragTilt < 0
+                              ? `${Math.round(Math.abs(dragTilt) * 0.9)}px 6px 28px -10px rgba(20,19,18,0.28)`
+                              : '0 0 0 rgba(20,19,18,0)',
+                          transition: { duration: 0.06, ease: 'linear' },
+                        }
+                      : 'center'
+                }
                 exit={prefersReduced ? { opacity: 0 } : 'exit'}
                 style={{
                   transformOrigin: 'left center',
@@ -428,13 +498,43 @@ export function Album({
                 }}
                 className="absolute inset-0 overflow-hidden rounded-[3px] bg-[#FBF9F4]"
               >
-                {/* Page 0: Opening Dedication with Custom Flower Logo */}
+                {/* Dynamic fold lighting gradient that appears while dragging/turning */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
+                  style={{
+                    opacity: dragTilt < -2 ? Math.min(0.45, Math.abs(dragTilt) / 55) : 0,
+                    background:
+                      'linear-gradient(90deg, rgba(30,29,27,0.16) 0%, rgba(255,255,255,0.18) 45%, rgba(30,29,27,0.12) 100%)',
+                  }}
+                />
+
+                {/* Page 0: Opening Dedication with Stationery Frame & Refined Bengali Typography */}
                 {pageIndex === 0 && (
-                  <div className="flex h-full w-full flex-col items-center justify-center px-8 text-center">
-                    <FlowerLogo size={88} className="mb-6" />
+                  <div className="relative flex h-full w-full flex-col items-center justify-center px-8 text-center">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-4 rounded-[2px] border border-[#D9D4CA]/55"
+                    />
+                    <FlowerLogo size={84} className="mb-5" />
+                    <span
+                      lang="bn"
+                      className="text-[0.76rem] text-[#8E7B73]"
+                      style={{ lineHeight: 1.4 }}
+                    >
+                      {OPENING_DEDICATION.eyebrowBn}
+                    </span>
+                    <span aria-hidden="true" className="my-3 h-px w-8 bg-[#D9D4CA]" />
                     <p
                       lang="bn"
-                      className="max-w-[270px] text-[1.02rem] text-[#1E1D1B]"
+                      className="font-display max-w-[270px] text-[1.18rem] text-[#1E1D1B]"
+                      style={{ lineHeight: 1.65, textWrap: 'balance' }}
+                    >
+                      {OPENING_DEDICATION.titleBn}
+                    </p>
+                    <p
+                      lang="bn"
+                      className="mt-2.5 max-w-[276px] text-[0.94rem] text-[#4E4A44]"
                       style={{ lineHeight: 1.85, textWrap: 'balance' }}
                     >
                       {OPENING_DEDICATION.subtitleBn}
@@ -442,13 +542,20 @@ export function Album({
                     <button
                       type="button"
                       onClick={goNext}
-                      className="mt-9 inline-flex h-11 items-center gap-2 rounded-full border border-[#D9D4CA] bg-[#F4F1EA] px-6 text-[0.84rem] text-[#1E1D1B] transition-colors hover:border-[#A8877F]"
+                      className="mt-8 inline-flex h-11 items-center gap-2 rounded-full border border-[#D9D4CA] bg-[#F4F1EA] px-6 text-[0.84rem] text-[#1E1D1B] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#A8877F]"
                     >
                       <span lang="bn" style={{ lineHeight: 1.2 }}>
                         পাতা উল্টাও
                       </span>
                       <span aria-hidden="true">→</span>
                     </button>
+                    <span
+                      lang="bn"
+                      className="mt-4 text-[0.72rem] text-[#8A837A]"
+                      style={{ lineHeight: 1.4 }}
+                    >
+                      {OPENING_DEDICATION.hintBn}
+                    </span>
                   </div>
                 )}
 
@@ -464,6 +571,29 @@ export function Album({
 
                 {/* Final Page (Page 64): Closing Keepsake Token */}
                 {pageIndex === totalPages - 1 && <ClosingToken onReplay={onReplay} />}
+
+                {/* Subtle tactile page-corner curl on bottom-right to turn to next page */}
+                {pageIndex < totalPages - 1 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      goNext();
+                    }}
+                    aria-label="পরের পাতায় যাও"
+                    className="group absolute bottom-0 right-0 z-30 h-11 w-11 cursor-pointer overflow-hidden focus:outline-none"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 right-0 block h-6 w-6 origin-bottom-right transition-all duration-300 group-hover:h-8 group-hover:w-8"
+                      style={{
+                        background:
+                          'linear-gradient(135deg, transparent 48%, rgba(217,212,202,0.7) 49%, #EFEBE2 53%, #E4DDD1 100%)',
+                        boxShadow: '-2px -2px 6px rgba(20,19,18,0.09)',
+                      }}
+                    />
+                  </button>
+                )}
               </motion.div>
             </AnimatePresence>
 
