@@ -13,14 +13,14 @@ const FILM_SRC = '/intro/film.mp4';
 const POSTER_SRC = '/intro/poster.webp';
 const LAP_BOOK_SRC = '/intro/final-lap.webp';
 
-// Pixel-exact album cover rectangle measured from the final frame of `film.mp4` (720 x 1280, 9:16)
-const ART_W = 720;
-const ART_H = 1280;
+// Pixel-exact album cover rectangle scaled for the Full HD 1080 x 1920 binary film (9:16)
+const ART_W = 1080;
+const ART_H = 1920;
 const PAGE_RECT = {
-  x: 219,
-  y: 590,
-  w: 279,
-  h: 386,
+  x: 329,
+  y: 885,
+  w: 419,
+  h: 579,
 };
 
 function computeCoverBox(vw: number, vh: number) {
@@ -172,8 +172,25 @@ export function IntroFilm({
       className="fixed inset-0 z-40 select-none overflow-hidden bg-[#F4F1EA]"
       style={{ height: '100svh' }}
     >
-      {/* Hand-drawn animated film (9:16 portrait, object-cover on mobile, centered frame on desktop) */}
+      {/* Hand-drawn 0/1 binary film:
+          - Mobile (<768px): full-bleed 9:16 edge-to-edge screen-to-body ratio
+          - Desktop (>=768px): centered 9:16 Full HD binary canvas seamlessly flanked
+            by a subtle ambient warm-paper 0/1 texture across the full 16:9 widescreen */}
       <div className="relative flex h-full w-full items-center justify-center bg-[#F4F1EA]">
+        {/* Desktop widescreen ambient warm-paper 0/1 wings */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 hidden overflow-hidden font-mono text-[9px] leading-[11px] tracking-[2px] text-[#5C5852]/[0.075] select-none md:block"
+        >
+          {Array.from({ length: 110 }).map((_, i) => (
+            <div key={i} className="whitespace-nowrap">
+              {'010011010110010010101100100101101001011001010011010110100101011001010110100101011001011010010110010100110101101001010110010101101001010110010110100101100101001101011010010101100101011010010101'.slice(
+                (i * 7) % 40
+              )}
+            </div>
+          ))}
+        </div>
+
         <video
           ref={videoRef}
           src={FILM_SRC}
@@ -184,11 +201,11 @@ export function IntroFilm({
           onTimeUpdate={handleTimeUpdate}
           onEnded={() => setFilmEnded(true)}
           onError={() => setFilmEnded(true)}
-          className="h-full w-full object-cover md:max-w-[56.25svh] md:shadow-[0_0_80px_rgba(20,19,18,0.08)]"
+          className="relative z-10 h-full w-full object-cover md:max-w-[56.25svh] md:shadow-[0_0_90px_rgba(244,241,234,0.95)]"
         />
 
         {/* Subtle warm paper grain overlay */}
-        <div className="film-grain pointer-events-none fixed inset-0 z-10 opacity-[0.035]" />
+        <div className="film-grain pointer-events-none fixed inset-0 z-10 opacity-[0.03]" />
       </div>
 
       {/* Pre-start calm title overlay over softly visible first frame */}
