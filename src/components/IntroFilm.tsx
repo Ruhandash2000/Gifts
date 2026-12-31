@@ -1,14 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import {
-  createWorldState,
-  injectWindImpulse,
-  renderWorld,
-  setStoryPhase,
-  spawnRipple,
-  stepWorld,
-} from '../cinema/engine';
-import type { StoryPhase, WorldState } from '../cinema/types';
 import { PressedBloom } from './flora/Botanicals';
 
 interface IntroFilmProps {
@@ -18,15 +9,37 @@ interface IntroFilmProps {
   onComplete: () => void;
 }
 
+const FILM_SRC = '/intro/film.mp4';
+const POSTER_SRC = '/intro/poster.webp';
+const LAP_BOOK_SRC = '/intro/08-opening-closed.webp';
+
+// Exact album cover rectangle inside `08-opening-closed.webp` (756 x 1344, 9:16)
+const ART_W = 756;
+const ART_H = 1344;
+const PAGE_RECT = {
+  x: 0.305 * ART_W,
+  y: 0.363 * ART_H,
+  w: 0.386 * ART_W,
+  h: 0.301 * ART_H,
+};
+
+function computeCoverBox(vw: number, vh: number) {
+  const s = Math.max(vw / ART_W, vh / ART_H);
+  return {
+    x: (vw - ART_W * s) / 2 + PAGE_RECT.x * s,
+    y: (vh - ART_H * s) / 2 + PAGE_RECT.y * s,
+    w: PAGE_RECT.w * s,
+    h: PAGE_RECT.h * s,
+  };
+}
+
 /**
- * 100% live, interactive, 60fps procedural hand-drawn graphite & ink-wash cinema.
- * - Moving sky & multi-layer ink-wash clouds
- * - Realistic perspective rippling river with tap-to-ripple interactivity
- * - Flocks of articulated flying birds
- * - Physics-driven weeping willow, grasses, hair & wind-blown petals
- * - Full biomechanical walking boy & expressive seated girl
- * - Interactive 3D clothbound album that blooms the entire monochrome world
- *   into warm sunset watercolour before seamlessly expanding into the Main Album!
+ * Theatrical hand-drawn graphite & ink-wash intro film:
+ * 1. Calm warm-paper "Tap to begin" over the softly visible first frame
+ * 2. Smooth 24fps 9:16 hand-drawn animated film synced with ambient piano
+ * 3. Dissolves into the overhead lap view (`08-opening-closed.webp`) where
+ *    tapping/swiping the album swings open a 3D linen cover, blooms the
+ *    monochrome scene into warm watercolour, and expands straight into the Main Album.
  */
 export function IntroFilm({
   onStartAudio,
@@ -35,20 +48,22 @@ export function IntroFilm({
   onComplete,
 }: IntroFilmProps) {
   const prefersReduced = useReducedMotion();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const worldRef = useRef<WorldState | null>(null);
-  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const swipeStartXRef = useRef<number | null>(null);
   const completedRef = useRef(false);
 
   const [showPrompt, setShowPrompt] = useState(false);
   const [started, setStarted] = useState(false);
-  const [phase, setPhase] = useState<StoryPhase>('stillness');
   const [canSkip, setCanSkip] = useState(false);
-  const [showHint, setShowHint] = useState(false);
+  const [filmEnded, setFilmEnded] = useState(false);
   const [bookOpen, setBookOpen] = useState(false);
   const [sheetExpanding, setSheetExpanding] = useState(false);
   const [fadingOutFilm, setFadingOutFilm] = useState(false);
+
+  const [viewport, setViewport] = useState(() => ({
+    vw: typeof window !== 'undefined' ? window.innerWidth : 390,
+    vh: typeof window !== 'undefined' ? window.innerHeight : 844,
+  }));
 
   const finishOnce = () => {
     if (completedRef.current) return;
@@ -56,128 +71,72 @@ export function IntroFilm({
     onComplete();
   };
 
-  // Show "Tap to begin" after a calm pause
   useEffect(() => {
-    const t = window.setTimeout(() => setShowPrompt(true), 650);
+    const onResize = () => setViewport({ vw: window.innerWidth, vh: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Preload the overhead lap book image quietly so the ending dissolve is instant
+  useEffect(() => {
+    const img = new Image();
+    img.src = LAP_BOOK_SRC;
+    const t = window.setTimeout(() => setShowPrompt(true), 600);
     return () => window.clearTimeout(t);
   }, []);
 
-  // Show Skip & subtle interactive hint after start
+  // Quiet Skip after 3s
   useEffect(() => {
     if (!started) return;
-    const tSkip = window.setTimeout(() => setCanSkip(true), 2500);
-    const tHintOn = window.setTimeout(() => setShowHint(true), 900);
-    const tHintOff = window.setTimeout(() => setShowHint(false), 7500);
-    return () => {
-      window.clearTimeout(tSkip);
-      window.clearTimeout(tHintOn);
-      window.clearTimeout(tHintOff);
-    };
+    const t = window.setTimeout(() => setCanSkip(true), 3000);
+    return () => window.clearTimeout(t);
   }, [started]);
 
-  // Main 60fps canvas animation loop
+  // Pause/resume video cleanly when browser tab is hidden/shown
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!worldRef.current) {
-        worldRef.current = createWorldState(w, h);
+    const onVis = () => {
+      const v = videoRef.current;
+      if (!v || !started || filmEnded) return;
+      if (document.hidden) {
+        v.pause();
       } else {
-        worldRef.current.width = w;
-        worldRef.current.height = h;
+        v.play().catch(() => {});
       }
     };
-    resize();
-    window.addEventListener('resize', resize);
-
-    let rafId = 0;
-    let last = performance.now();
-    let lastPhase: StoryPhase = 'stillness';
-
-    const tick = (now: number) => {
-      const state = worldRef.current;
-      if (state) {
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        if (!document.hidden) {
-          const nextPhase = stepWorld(state, prefersReduced ? dt * 0.65 : dt);
-          if (nextPhase !== lastPhase) {
-            lastPhase = nextPhase;
-            setPhase(nextPhase);
-          }
-          renderWorld(ctx, state);
-        }
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
-    };
-  }, [prefersReduced]);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [started, filmEnded]);
 
   const handleStart = () => {
     if (started) return;
     onStartAudio();
     setStarted(true);
-    if (worldRef.current) {
-      setStoryPhase(worldRef.current, 'establish');
-      setPhase('establish');
+    if (prefersReduced) {
+      setFilmEnded(true);
+      return;
+    }
+    const v = videoRef.current;
+    if (v) {
+      v.currentTime = 0;
+      v.play().catch(() => {
+        // Fallback if video fails to play
+        setFilmEnded(true);
+      });
     }
   };
 
-  // Pointer & touch interactivity: tap water for ripples, drag/swipe for wind + parallax
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!started || !worldRef.current) return;
-    const nx = e.clientX / Math.max(1, window.innerWidth);
-    const ny = e.clientY / Math.max(1, window.innerHeight);
-    lastPointerRef.current = { x: nx, y: ny };
-    spawnRipple(worldRef.current, nx, Math.max(0.49, Math.min(0.66, ny)), 0.85);
-    setShowHint(false);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!worldRef.current) return;
-    const nx = e.clientX / Math.max(1, window.innerWidth);
-    const ny = e.clientY / Math.max(1, window.innerHeight);
-    worldRef.current.targetParallaxX = (nx - 0.5) * 1.4;
-    worldRef.current.targetParallaxY = (ny - 0.5) * 1.1;
-
-    if (lastPointerRef.current) {
-      const dx = nx - lastPointerRef.current.x;
-      if (Math.abs(dx) > 0.004) {
-        injectWindImpulse(worldRef.current, dx);
-      }
-      if (e.buttons === 1 && ny > 0.47 && ny < 0.67 && Math.random() < 0.35) {
-        spawnRipple(worldRef.current, nx, ny, 0.52);
-      }
+  const handleTimeUpdate = () => {
+    const v = videoRef.current;
+    if (!v || filmEnded || !v.duration) return;
+    // Start dissolving smoothly into the lap book 0.8s before the video ends
+    if (v.duration - v.currentTime <= 0.8) {
+      setFilmEnded(true);
     }
-    lastPointerRef.current = { x: nx, y: ny };
-  };
-
-  const handlePointerUp = () => {
-    lastPointerRef.current = null;
   };
 
   const handleOpenBook = () => {
     if (bookOpen) return;
     setBookOpen(true);
-    if (worldRef.current) {
-      setStoryPhase(worldRef.current, 'opening-bloom');
-      worldRef.current.bloomTarget = 1;
-    }
-    // Let the 3D cover open & full watercolour bloom sweep across the living park
     window.setTimeout(() => {
       setSheetExpanding(true);
       setFadingOutFilm(true);
@@ -186,37 +145,49 @@ export function IntroFilm({
   };
 
   const handleSkip = () => {
+    videoRef.current?.pause();
     setFadingOutFilm(true);
-    if (worldRef.current) {
-      worldRef.current.bloomTarget = 1;
-    }
-    window.setTimeout(finishOnce, 520);
+    window.setTimeout(finishOnce, 500);
   };
 
-  const isLapStage = phase === 'lap-await-open' || phase === 'opening-bloom';
+  const coverBox = useMemo(
+    () => computeCoverBox(viewport.vw, viewport.vh),
+    [viewport.vw, viewport.vh]
+  );
+
+  const expandScale =
+    Math.max(viewport.vw / Math.max(1, coverBox.w), viewport.vh / Math.max(1, coverBox.h)) * 1.1;
+  const expandX = viewport.vw / 2 - (coverBox.x + coverBox.w / 2);
+  const expandY = viewport.vh / 2 - (coverBox.y + coverBox.h / 2);
 
   return (
     <motion.div
       initial={{ opacity: 1 }}
       animate={{ opacity: fadingOutFilm ? 0 : 1 }}
       transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      className="fixed inset-0 z-40 select-none overflow-hidden bg-[#F4F1EA] touch-none"
+      className="fixed inset-0 z-40 select-none overflow-hidden bg-[#F4F1EA]"
       style={{ height: '100svh' }}
     >
-      {/* Live 60fps hand-drawn graphite & ink-wash world */}
-      <canvas
-        ref={canvasRef}
-        className="block h-full w-full"
-        aria-label="Animated lakeside park scene"
-      />
+      {/* Hand-drawn animated film (9:16 portrait, object-cover on mobile, centered frame on desktop) */}
+      <div className="relative flex h-full w-full items-center justify-center bg-[#F4F1EA]">
+        <video
+          ref={videoRef}
+          src={FILM_SRC}
+          poster={POSTER_SRC}
+          playsInline
+          muted
+          preload="auto"
+          onTimeUpdate={handleTimeUpdate}
+          onEnded={() => setFilmEnded(true)}
+          onError={() => setFilmEnded(true)}
+          className="h-full w-full object-cover md:max-w-[56.25svh] md:shadow-[0_0_80px_rgba(20,19,18,0.08)]"
+        />
 
-      {/* Subtle static paper grain overlay */}
-      <div className="film-grain fixed inset-0 z-10 opacity-[0.04]" />
+        {/* Subtle warm paper grain overlay */}
+        <div className="film-grain pointer-events-none fixed inset-0 z-10 opacity-[0.035]" />
+      </div>
 
-      {/* Pre-start calm title overlay floating over the gently breathing live park */}
+      {/* Pre-start calm title overlay over softly visible first frame */}
       <AnimatePresence>
         {!started && (
           <motion.button
@@ -228,7 +199,7 @@ export function IntroFilm({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
             aria-label="Tap to begin"
-            className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#F4F1EA]/42 px-6 text-center backdrop-blur-[1.5px] focus:outline-none"
+            className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#F4F1EA]/55 px-6 text-center backdrop-blur-[2px] focus:outline-none"
           >
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -248,67 +219,65 @@ export function IntroFilm({
         )}
       </AnimatePresence>
 
-      {/* Subtle interactive hint after starting */}
+      {/* Final Scene: Overhead lap album (`08-opening-closed.webp`) + Interactive 3D Cover + Watercolour Bloom */}
       <AnimatePresence>
-        {started && showHint && !isLapStage && (
-          <motion.p
-            key="interact-hint"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 0.72, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            className="font-ui pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap text-[0.68rem] uppercase tracking-[0.2em] text-[#5C5852]"
-          >
-            Touch water · Swipe for wind
-          </motion.p>
-        )}
-      </AnimatePresence>
-
-      {/* Interactive 3D Linen Album & Watercolour Bloom Handover */}
-      <AnimatePresence>
-        {isLapStage && (
+        {started && filmEnded && (
           <motion.div
             key="lap-book-stage"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-            className="book-stage fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#F4F1EA]/25 px-6"
+            transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
+            className="book-stage fixed inset-0 z-30 overflow-hidden bg-[#F4F1EA]"
           >
-            {/* Soft watercolour bloom halo radiating outward from the book as it opens */}
+            {/* Approved hand-drawn overhead lap illustration */}
+            <motion.img
+              src={LAP_BOOK_SRC}
+              alt=""
+              aria-hidden="true"
+              animate={{
+                opacity: sheetExpanding ? 0 : 1,
+                filter: bookOpen ? 'sepia(0.18) saturate(1.25)' : 'none',
+              }}
+              transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            />
+
+            {/* Soft watercolour colour bloom sweeping outward from the flower album */}
             <motion.div
               aria-hidden="true"
               initial={{ opacity: 0, scale: 0.3 }}
               animate={{
-                opacity: bookOpen ? 0.78 : 0,
-                scale: bookOpen ? 2.4 : 0.3,
+                opacity: bookOpen ? 0.86 : 0,
+                scale: bookOpen ? 2.3 : 0.3,
               }}
               transition={{ duration: 1.5, ease: [0.22, 1, 0.36, 1] }}
               className="pointer-events-none fixed inset-0 origin-center"
               style={{
                 background:
-                  'radial-gradient(circle at 50% 50%, rgba(251,249,244,0.4) 0%, rgba(168,135,127,0.42) 28%, rgba(232,201,169,0.46) 56%, rgba(138,143,126,0.34) 82%, rgba(244,241,234,0.65) 100%)',
+                  'radial-gradient(circle at 50% 51%, rgba(251,249,244,0.35) 0%, rgba(168,135,127,0.46) 28%, rgba(232,201,169,0.5) 55%, rgba(138,143,126,0.38) 80%, rgba(244,241,234,0.7) 100%)',
                 mixBlendMode: 'multiply',
               }}
             />
 
-            {/* Interactive 3D album */}
+            {/* Interactive album mapped onto the exact cover coordinates */}
             <motion.div
-              initial={{ scale: 0.9, y: 20 }}
+              style={{
+                position: 'fixed',
+                left: coverBox.x,
+                top: coverBox.y,
+                width: coverBox.w,
+                height: coverBox.h,
+                transformStyle: 'preserve-3d',
+              }}
               animate={{
-                scale: sheetExpanding ? 5.2 : 1,
-                y: sheetExpanding ? 0 : 0,
+                x: sheetExpanding ? expandX : 0,
+                y: sheetExpanding ? expandY : 0,
+                scale: sheetExpanding ? expandScale : 1,
               }}
-              transition={{
-                duration: sheetExpanding ? 1.25 : 0.9,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleOpenBook();
-              }}
+              transition={{ duration: 1.25, ease: [0.22, 1, 0.36, 1] }}
+              onClick={handleOpenBook}
               onPointerDown={(e) => {
-                e.stopPropagation();
                 swipeStartXRef.current = e.clientX;
               }}
               onPointerUp={(e) => {
@@ -326,43 +295,54 @@ export function IntroFilm({
                 if (e.key === 'Enter' || e.key === ' ') handleOpenBook();
               }}
               aria-label="Open album"
-              className="relative h-[280px] w-[212px] cursor-pointer focus:outline-none sm:h-[320px] sm:w-[242px]"
-              style={{ transformStyle: 'preserve-3d' }}
+              className="cursor-pointer focus:outline-none"
             >
-              {/* Inner warm cotton paper page */}
-              <div
-                className="absolute inset-0 flex flex-col items-center justify-center rounded-[2px] border border-[#D9D4CA] bg-[#F4F1EA] shadow-[0_18px_42px_-18px_rgba(20,19,18,0.28)]"
+              {/* Inner blank warm-paper page that expands to fill the screen */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: bookOpen || sheetExpanding ? 1 : 0 }}
+                transition={{ duration: 0.35 }}
+                className="absolute inset-0 rounded-[2px] bg-[#F4F1EA]"
                 style={{
-                  boxShadow:
-                    'inset 12px 0 24px -16px rgba(30,29,27,0.22), 0 18px 42px -18px rgba(20,19,18,0.28)',
+                  boxShadow: 'inset 12px 0 24px -16px rgba(30,29,27,0.22)',
                 }}
               />
 
-              {/* Hinged linen front cover with single faded-rose pressed flower */}
-              <motion.div
-                animate={{ rotateY: bookOpen ? -145 : 0 }}
-                transition={{ duration: 1.25, ease: [0.22, 1, 0.36, 1] }}
-                className="book-cover-hinge absolute inset-0 flex flex-col items-center justify-center rounded-[2px] border border-[#5C5852]/30"
-                style={{
-                  background: 'linear-gradient(135deg, #ECE7DC 0%, #E1DAD0 100%)',
-                  boxShadow: '2px 8px 24px rgba(20,19,18,0.18)',
-                }}
-              >
-                <div className="absolute bottom-2 left-3 top-2 w-px bg-[#5C5852]/20" />
-                <PressedBloom size={52} />
-              </motion.div>
+              {/* 3D hinged linen cover swinging open from the left spine */}
+              {!prefersReduced && (
+                <motion.div
+                  initial={{ rotateY: 0, opacity: 0 }}
+                  animate={{
+                    rotateY: bookOpen ? -142 : 0,
+                    opacity: sheetExpanding ? 0 : bookOpen ? 0.98 : 0,
+                  }}
+                  transition={{
+                    rotateY: { duration: 1.25, ease: [0.22, 1, 0.36, 1] },
+                    opacity: { duration: 0.35, ease: [0.22, 1, 0.36, 1] },
+                  }}
+                  className="book-cover-hinge absolute inset-0 flex items-center justify-center rounded-[2px] border border-[#5C5852]/30"
+                  style={{
+                    background: 'linear-gradient(135deg, #EDE8DE 0%, #E2DCD2 100%)',
+                    boxShadow: '2px 8px 24px rgba(20,19,18,0.18)',
+                  }}
+                >
+                  <PressedBloom size={44} />
+                </motion.div>
+              )}
             </motion.div>
 
-            {/* Quiet prompt beneath the album */}
+            {/* Quiet high-contrast prompt below the album */}
             {!bookOpen && (
-              <motion.p
+              <motion.button
+                type="button"
+                onClick={handleOpenBook}
                 initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 0.92, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="font-ui mt-8 rounded-full bg-[#F4F1EA]/85 px-4 py-1.5 text-[0.72rem] uppercase tracking-[0.22em] text-[#5C5852] backdrop-blur-sm"
+                animate={{ opacity: 0.94, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                className="font-ui fixed bottom-12 left-1/2 z-40 inline-flex min-h-[48px] -translate-x-1/2 items-center rounded-full bg-[#F4F1EA]/90 px-6 text-[0.72rem] uppercase tracking-[0.22em] text-[#1E1D1B] shadow-sm backdrop-blur-sm"
               >
-                Tap to open
-              </motion.p>
+                Tap album to open
+              </motion.button>
             )}
           </motion.div>
         )}
@@ -376,12 +356,12 @@ export function IntroFilm({
           onToggleAudio();
         }}
         aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
-        className="font-ui fixed right-4 top-4 z-50 inline-flex h-12 min-w-[48px] items-center justify-center rounded-full px-3 text-[0.72rem] uppercase tracking-[0.16em] text-[#5C5852] transition-colors hover:text-[#1E1D1B]"
+        className="font-ui fixed right-4 top-4 z-50 inline-flex h-12 min-w-[48px] items-center justify-center rounded-full bg-[#F4F1EA]/70 px-3 text-[0.72rem] uppercase tracking-[0.16em] text-[#5C5852] backdrop-blur-sm transition-colors hover:text-[#1E1D1B]"
       >
         {isMuted ? '♪ off' : '♪ on'}
       </button>
 
-      {/* Quiet Skip button after 2.5s */}
+      {/* Quiet Skip button after 3s */}
       {started && canSkip && !bookOpen && (
         <motion.button
           type="button"
@@ -390,10 +370,10 @@ export function IntroFilm({
             handleSkip();
           }}
           initial={{ opacity: 0 }}
-          animate={{ opacity: 0.72 }}
+          animate={{ opacity: 0.78 }}
           whileHover={{ opacity: 1 }}
           transition={{ duration: 0.6 }}
-          className="font-ui fixed bottom-6 right-5 z-50 inline-flex h-12 min-w-[48px] items-center justify-center px-3 text-[0.72rem] uppercase tracking-[0.2em] text-[#5C5852]"
+          className="font-ui fixed bottom-6 right-5 z-50 inline-flex h-12 min-w-[48px] items-center justify-center rounded-full bg-[#F4F1EA]/70 px-4 text-[0.72rem] uppercase tracking-[0.2em] text-[#5C5852] backdrop-blur-sm"
         >
           Skip
         </motion.button>
