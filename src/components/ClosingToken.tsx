@@ -11,8 +11,46 @@ interface ClosingTokenProps {
 export function ClosingToken({ onReplay }: ClosingTokenProps) {
   const [opened, setOpened] = useState(false);
 
+  const petals = [
+    { x: -72, delay: 0.05, rot: -28, dur: 2.3 },
+    { x: -34, delay: 0.16, rot: 22, dur: 2.5 },
+    { x: -4, delay: 0.08, rot: -16, dur: 2.2 },
+    { x: 28, delay: 0.22, rot: 34, dur: 2.6 },
+    { x: 64, delay: 0.12, rot: -24, dur: 2.4 },
+    { x: 86, delay: 0.28, rot: 18, dur: 2.5 },
+  ];
+
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center p-6 text-center">
+    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden p-6 text-center">
+      {/* Gentle rose petal drift when she unseals the closing note */}
+      {opened && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+          {petals.map((p, idx) => (
+            <motion.svg
+              key={idx}
+              viewBox="0 0 16 20"
+              width="14"
+              height="18"
+              initial={{ opacity: 0, x: p.x, y: -12, rotate: 0, scale: 0.7 }}
+              animate={{
+                opacity: [0, 0.75, 0.65, 0],
+                x: [p.x, p.x + (idx % 2 === 0 ? 18 : -18)],
+                y: [-12, 260],
+                rotate: [0, p.rot * 2.5],
+                scale: [0.7, 1, 0.9],
+              }}
+              transition={{ duration: p.dur, delay: p.delay, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute left-1/2 top-16"
+            >
+              <path
+                d="M8 1 C13 4, 15 11, 8 19 C1 11, 3 4, 8 1 Z"
+                fill="#C8948D"
+                opacity="0.72"
+              />
+            </motion.svg>
+          ))}
+        </div>
+      )}
       {/* Subtle stationery inner hairline frame */}
       <div
         aria-hidden="true"
@@ -121,7 +159,7 @@ export function ClosingToken({ onReplay }: ClosingTokenProps) {
           e.stopPropagation();
           onReplay();
         }}
-        className="ui-lift relative z-10 mt-6 inline-flex h-10 items-center gap-2 rounded-full border border-[var(--hairline)] bg-[#FBF9F4] px-6 text-[0.8rem] text-[var(--graphite)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] hover:text-[var(--charcoal)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+        className="ui-lift glass-pill relative z-10 mt-6 inline-flex h-10 items-center gap-2 rounded-full px-6 text-[0.8rem] text-[var(--graphite)] hover:border-[var(--accent)] hover:text-[var(--charcoal)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
       >
         <RotateCcwIcon size={14} />
         <span lang="bn" style={{ lineHeight: 1.2 }}>

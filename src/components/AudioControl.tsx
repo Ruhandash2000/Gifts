@@ -63,7 +63,7 @@ export function AudioControl({
         }}
         aria-expanded={open}
         aria-label="শব্দ ও ভলিউম কন্ট্রোল"
-        className="ui-lift font-ui inline-flex h-10 min-w-[48px] items-center justify-center gap-2 rounded-full border border-[var(--hairline)] bg-[#FBF9F4] px-4 text-[0.75rem] font-medium text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+        className="ui-lift glass-pill font-ui inline-flex h-10 min-w-[48px] items-center justify-center gap-2 rounded-full px-4 text-[0.75rem] font-medium text-[var(--charcoal)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
       >
         {isMuted ? (
           <VolumeOffIcon size={15} className="text-[var(--graphite)]" />

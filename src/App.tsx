@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Album } from './components/Album';
 import { IntroFilm } from './components/IntroFilm';
+import { WaterRippleLayer } from './components/WaterRippleLayer';
 import { useAmbientAudio } from './hooks/useAmbientAudio';
 import { usePageTurnSound } from './hooks/usePageTurnSound';
 
@@ -59,6 +60,8 @@ export function App() {
           onComplete={() => setFilmActive(false)}
         />
       )}
+
+      <WaterRippleLayer />
     </MotionConfig>
   );
 }

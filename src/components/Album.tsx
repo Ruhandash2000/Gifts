@@ -125,7 +125,7 @@ function MattedPrint({
       aria-label={`View ${photo.alt} full screen`}
       className={`ui-lift group block rounded-[4px] border border-[var(--hairline)] bg-[#FFFFFF] p-2 pb-4 text-left shadow-[var(--shadow-soft)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${className}`}
     >
-      <div className="overflow-hidden bg-[#ECE8DF]">
+      <div className="photo-gloss overflow-hidden bg-[#ECE8DF]">
         <img
           src={photo.src}
           width={photo.width}
@@ -169,7 +169,7 @@ function PhotoPageContent({
                 e.stopPropagation();
                 onOpenChapterToken(page.chapter);
               }}
-              className="ui-lift inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-0.5 text-[0.72rem] text-[var(--accent)] hover:border-[var(--accent)]"
+              className="ui-lift seal-glow inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-0.5 text-[0.72rem] text-[var(--accent)] hover:border-[var(--accent)]"
             >
               <span aria-hidden="true">✿</span>
               <span lang="bn" style={{ lineHeight: 1.2 }}>
@@ -411,7 +411,7 @@ export function Album({
           type="button"
           onClick={() => goToPage(0)}
           aria-label="Go to opening page"
-          className="ui-lift inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--hairline)] bg-[#FBF9F4] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+          className="ui-lift glass-pill inline-flex h-10 w-10 items-center justify-center rounded-full hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
         >
           <FlowerLogo size={26} />
         </button>
@@ -543,7 +543,7 @@ export function Album({
                     <button
                       type="button"
                       onClick={goNext}
-                      className="ui-lift mt-8 inline-flex h-11 items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-[#F4F1EA] px-6 text-[0.875rem] text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+                      className="ui-lift glass-pill mt-8 inline-flex h-11 items-center gap-2 rounded-full px-6 text-[0.875rem] text-[var(--charcoal)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
                     >
                       <span lang="bn" style={{ lineHeight: 1.2 }}>
                         পাতা উল্টাও
@@ -646,24 +646,24 @@ export function Album({
         </div>
       </main>
 
-      {/* Bottom tactile page-turner — exact same width as Header & Book, strict 8px spacing */}
+      {/* Bottom frosted water-glass floating footer dock */}
       <footer
-        className={`relative z-20 flex flex-col items-center gap-2 pb-4 pt-2 sm:pb-6 ${columnWidthClass}`}
+        className={`relative z-20 flex flex-col items-center pb-4 pt-2 sm:pb-6 ${columnWidthClass}`}
       >
-        <div className="flex w-full items-center justify-between gap-4">
+        <div className="glass-pill flex w-full items-center justify-between gap-4 rounded-full px-2 py-2">
           <button
             type="button"
             onClick={goPrev}
             disabled={pageIndex === 0}
             aria-label="Previous page"
-            className="ui-lift inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--hairline)] bg-[#FBF9F4] text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] disabled:text-[var(--charcoal)]/25 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+            className="ui-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--hairline)] bg-[#FBF9F4]/90 text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] disabled:opacity-30 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
           >
             <ChevronLeftIcon size={18} />
           </button>
 
-          {/* Interactive progress scrubber with single accent color & Bengali page counter */}
-          <div className="flex flex-1 flex-col items-center gap-2">
-            <div className="relative flex h-6 w-full items-center">
+          {/* Glossy progress track with soft glowing thumb & Bengali page counter */}
+          <div className="flex flex-1 flex-col items-center gap-1">
+            <div className="relative flex h-5 w-full items-center">
               <div className="h-[3px] w-full rounded-full bg-[#1A1917]/12">
                 <div
                   className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
@@ -672,8 +672,11 @@ export function Album({
               </div>
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#FBF9F4] bg-[var(--accent)] shadow-sm transition-all duration-300"
-                style={{ left: `${progressPct}%` }}
+                className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#FFFFFF] bg-[var(--accent)] transition-all duration-300"
+                style={{
+                  left: `${progressPct}%`,
+                  boxShadow: '0 0 10px rgba(143, 101, 93, 0.55)',
+                }}
               />
               <input
                 type="range"
@@ -687,8 +690,8 @@ export function Album({
             </div>
             <span
               lang="bn"
-              className="rounded-full border border-[var(--hairline)] bg-[#FBF9F4]/95 px-3 py-0.5 text-[0.75rem] text-[var(--graphite)]"
-              style={{ lineHeight: 1.3 }}
+              className="text-[0.72rem] text-[var(--graphite)]"
+              style={{ lineHeight: 1.25 }}
             >
               পৃষ্ঠা {toBnNumber(pageIndex + 1)} / {toBnNumber(totalPages)}
             </span>
@@ -699,7 +702,7 @@ export function Album({
             onClick={goNext}
             disabled={pageIndex === totalPages - 1}
             aria-label="Next page"
-            className="ui-lift inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--hairline)] bg-[#FBF9F4] text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] disabled:text-[var(--charcoal)]/25 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+            className="ui-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--hairline)] bg-[#FBF9F4]/90 text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] disabled:opacity-30 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
           >
             <ChevronRightIcon size={18} />
           </button>
