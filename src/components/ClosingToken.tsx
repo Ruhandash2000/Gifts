@@ -21,7 +21,7 @@ export function ClosingToken({ onReplay }: ClosingTokenProps) {
   ];
 
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden p-6 text-center">
+    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-y-auto p-5 text-center sm:p-6">
       {/* Gentle rose petal drift when she unseals the closing note */}
       {opened && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">

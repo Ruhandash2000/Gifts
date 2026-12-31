@@ -195,7 +195,7 @@ export function IntroFilm({
           onTimeUpdate={handleTimeUpdate}
           onEnded={() => setFilmEnded(true)}
           onError={() => setFilmEnded(true)}
-          className="relative z-10 h-full w-full object-cover md:max-w-[56.25svh] md:shadow-[0_0_80px_rgba(20,19,18,0.12)]"
+          className="relative z-10 h-full w-full object-cover md:max-w-[56.25svh] md:[mask-image:linear-gradient(to_right,transparent_0%,black_12%,black_88%,transparent_100%)]"
         />
 
         {started && isBuffering && !filmEnded && (
@@ -362,16 +362,23 @@ export function IntroFilm({
         )}
       </AnimatePresence>
 
-      {/* Sound, volume & track selector */}
-      <AudioControl
-        isMuted={isMuted}
-        volume={volume}
-        trackIndex={trackIndex}
-        onToggleMute={onToggleAudio}
-        onVolumeChange={onVolumeChange}
-        onSelectTrack={onSelectTrack}
-        className="fixed right-4 top-4 z-50"
-      />
+      {/* Sound, volume & track selector — wrapped in fixed container so relative popover anchors cleanly */}
+      <div
+        className="fixed z-50"
+        style={{
+          top: 'max(1rem, env(safe-area-inset-top))',
+          right: 'max(1rem, env(safe-area-inset-right))',
+        }}
+      >
+        <AudioControl
+          isMuted={isMuted}
+          volume={volume}
+          trackIndex={trackIndex}
+          onToggleMute={onToggleAudio}
+          onVolumeChange={onVolumeChange}
+          onSelectTrack={onSelectTrack}
+        />
+      </div>
 
       {/* Crisp bordered Skip pill after 2.5s */}
       {started && canSkip && !bookOpen && (

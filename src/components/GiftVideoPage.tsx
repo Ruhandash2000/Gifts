@@ -23,6 +23,16 @@ export function GiftVideoPage({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(!video.hasAudio);
   const [progress, setProgress] = useState(0);
+  const [currentSec, setCurrentSec] = useState(0);
+  const [durationSec, setDurationSec] = useState(0);
+
+  const fmtBnTime = (sec: number) => {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = String(s % 60).padStart(2, '0');
+    const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    return `${m}:${r}`.replace(/\d/g, (d) => digits[Number(d)]);
+  };
 
   // Resume ambient music cleanly if she turns the page while a video with sound is playing
   useEffect(() => {
@@ -110,13 +120,22 @@ export function GiftVideoPage({
               playsInline
               muted={isMuted}
               preload="metadata"
+              onLoadedMetadata={() => {
+                const v = videoRef.current;
+                if (v && Number.isFinite(v.duration)) setDurationSec(v.duration);
+              }}
               onTimeUpdate={() => {
                 const v = videoRef.current;
-                if (v && v.duration) setProgress((v.currentTime / v.duration) * 100);
+                if (v && v.duration) {
+                  setCurrentSec(v.currentTime);
+                  setDurationSec(v.duration);
+                  setProgress((v.currentTime / v.duration) * 100);
+                }
               }}
               onEnded={() => {
                 setIsPlaying(false);
                 setProgress(0);
+                setCurrentSec(0);
                 onVideoAudioStop();
               }}
               className="block max-h-[46svh] w-auto max-w-full cursor-pointer object-contain"
@@ -180,12 +199,19 @@ export function GiftVideoPage({
               aria-label="ভিডিওর সময়"
               className="h-1 w-full cursor-pointer accent-[var(--accent)]"
             />
+            <span
+              lang="bn"
+              className="shrink-0 text-[0.68rem] tabular-nums text-[var(--graphite)]"
+              style={{ lineHeight: 1.2 }}
+            >
+              {fmtBnTime(currentSec)} / {fmtBnTime(durationSec)}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Matched Bengali caption */}
-      <div className="border-t border-[var(--hairline)] pt-3 text-center">
+      {/* Matched Bengali caption — padded horizontally clear of bottom-right page curl */}
+      <div className="border-t border-[var(--hairline)] px-6 pt-3 text-center sm:px-8">
         <p
           lang="bn"
           className="mx-auto max-w-[340px] text-[0.94rem] text-[var(--charcoal)] sm:text-[1rem]"

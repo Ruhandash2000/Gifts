@@ -240,8 +240,8 @@ function PhotoPageContent({
         )}
       </div>
 
-      {/* Clean, crisp Bengali caption on warm cotton paper */}
-      <div className="border-t border-[#D9D4CA]/60 pt-3 text-center">
+      {/* Clean, crisp Bengali caption on warm cotton paper — padded clear of page curl */}
+      <div className="border-t border-[var(--hairline)] px-6 pt-3 text-center sm:px-8">
         <p
           lang="bn"
           className="mx-auto max-w-[340px] text-[0.94rem] text-[#1E1D1B] sm:text-[1rem]"
@@ -277,6 +277,7 @@ export function Album({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [activeTokenChapter, setActiveTokenChapter] = useState<string | null>(null);
   const [dragTilt, setDragTilt] = useState(0);
+  const [isScrubbing, setIsScrubbing] = useState(false);
 
   const swipeStartRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
 
@@ -358,6 +359,13 @@ export function Album({
     }
     return { primary: '#EDE7DC', secondary: '#E5D8D1', accent: '#8F655D' };
   }, [currentAlbumPage, currentGiftPage]);
+
+  const currentChapterLabel = useMemo(() => {
+    if (pageIndex === 0) return 'শুরুর পাতা';
+    if (currentAlbumPage) return currentAlbumPage.chapter;
+    if (pageIndex === giftsDividerIndex || currentGiftPage) return 'তোমার দেওয়া উপহার';
+    return 'শেষ পাতা';
+  }, [pageIndex, currentAlbumPage, giftsDividerIndex, currentGiftPage]);
 
   const openLightboxById = useCallback((photoId: string) => {
     const idx = ALL_LIGHTBOX_PHOTOS.findIndex((p) => p.id === photoId);
@@ -682,7 +690,7 @@ export function Album({
                 {/* Final Page: Closing Keepsake Token */}
                 {pageIndex === totalPages - 1 && <ClosingToken onReplay={onReplay} />}
 
-                {/* Subtle tactile page-corner curl on bottom-right to turn to next page */}
+                {/* Subtle tactile page-corner curl on bottom-right with clean paper backing above frame */}
                 {pageIndex < totalPages - 1 && (
                   <button
                     type="button"
@@ -695,11 +703,16 @@ export function Album({
                   >
                     <span
                       aria-hidden="true"
+                      className="absolute bottom-0 right-0 block h-7 w-7 bg-[#FBF9F4]"
+                      style={{ clipPath: 'polygon(100% 0, 0 100%, 100% 100%)' }}
+                    />
+                    <span
+                      aria-hidden="true"
                       className="absolute bottom-0 right-0 block h-6 w-6 origin-bottom-right transition-all duration-300 group-hover:h-8 group-hover:w-8"
                       style={{
                         background:
-                          'linear-gradient(135deg, transparent 48%, rgba(217,212,202,0.7) 49%, #EFEBE2 53%, #E4DDD1 100%)',
-                        boxShadow: '-2px -2px 6px rgba(20,19,18,0.09)',
+                          'linear-gradient(135deg, transparent 48%, rgba(217,212,202,0.75) 49%, #EFEBE2 53%, #E4DDD1 100%)',
+                        boxShadow: '-2px -2px 6px rgba(20,19,18,0.1)',
                       }}
                     />
                   </button>
@@ -725,7 +738,7 @@ export function Album({
                     exit={{ opacity: 0, scale: 0.96, y: 6 }}
                     transition={{ duration: 0.4, ease: PAGE_EASE }}
                     onClick={(e) => e.stopPropagation()}
-                    className="flex w-full max-w-[300px] flex-col items-center border border-[#D9D4CA] bg-[#FBF9F4] px-6 py-7 text-center shadow-xl"
+                    className="flex w-full max-w-[304px] flex-col items-center rounded-[12px] border border-[var(--hairline)] bg-[#FBF9F4] p-6 text-center shadow-[var(--shadow-elevated)]"
                   >
                     <PressedBloom size={34} className="mb-3" />
                     <span lang="bn" className="text-[0.75rem] text-[#A8877F]" style={{ lineHeight: 1.3 }}>
@@ -770,8 +783,17 @@ export function Album({
             <ChevronLeftIcon size={18} />
           </button>
 
-          {/* Glossy progress track with soft glowing thumb & Bengali page counter */}
-          <div className="flex flex-1 flex-col items-center gap-1">
+          {/* Glossy progress track with soft glowing thumb, live chapter tooltip & Bengali page counter */}
+          <div className="relative flex flex-1 flex-col items-center gap-1">
+            {isScrubbing && (
+              <div
+                lang="bn"
+                className="glass-pill pointer-events-none absolute -top-11 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-[0.72rem] text-[var(--charcoal)]"
+                style={{ lineHeight: 1.25 }}
+              >
+                {toBnNumber(pageIndex + 1)} · {currentChapterLabel}
+              </div>
+            )}
             <div className="relative flex h-5 w-full items-center">
               <div className="h-[3px] w-full rounded-full bg-[#1A1917]/12">
                 <div
@@ -792,6 +814,10 @@ export function Album({
                 min={0}
                 max={totalPages - 1}
                 value={pageIndex}
+                onPointerDown={() => setIsScrubbing(true)}
+                onPointerUp={() => setIsScrubbing(false)}
+                onPointerCancel={() => setIsScrubbing(false)}
+                onBlur={() => setIsScrubbing(false)}
                 onChange={(e) => goToPage(Number(e.target.value))}
                 aria-label="Jump to album page"
                 className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
