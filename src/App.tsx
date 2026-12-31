@@ -9,33 +9,29 @@ export function App() {
   const [filmKey, setFilmKey] = useState(0);
   const audio = useAmbientAudio();
 
-  // Lock body scroll while the intro film is playing
   useEffect(() => {
-    if (filmActive) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = '';
     };
-  }, [filmActive]);
+  }, []);
 
   const handleReplay = () => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
     setFilmKey((k) => k + 1);
     setFilmActive(true);
   };
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Main album is mounted underneath from the start — zero route change */}
-      <Album
-        onReplay={handleReplay}
-        onToggleAudio={audio.toggleMute}
-        isMuted={audio.isMuted}
-        revealed={!filmActive}
-      />
+      {/* Album stays mounted underneath for zero-flash handover, marked inert while intro is active */}
+      <div aria-hidden={filmActive} inert={filmActive || undefined}>
+        <Album
+          onReplay={handleReplay}
+          onToggleAudio={audio.toggleMute}
+          isMuted={audio.isMuted}
+          revealed={!filmActive}
+        />
+      </div>
 
       {filmActive && (
         <IntroFilm

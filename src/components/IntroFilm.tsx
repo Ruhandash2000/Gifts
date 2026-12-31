@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { BinaryAmbientBackdrop } from './BinaryAmbientBackdrop';
 import { PressedBloom } from './flora/Botanicals';
+import { FlowerLogo } from './flora/FlowerLogo';
 
 interface IntroFilmProps {
   onStartAudio: () => void;
@@ -24,8 +26,6 @@ const PAGE_RECT = {
 };
 
 function computeCoverBox(vw: number, vh: number) {
-  // Matches the video/image framing: full-bleed object-cover on mobile (< 768px),
-  // centered 9:16 frame (width = 56.25svh) on desktop (>= 768px).
   const frameW = vw >= 768 ? Math.min(vw, vh * (ART_W / ART_H)) : vw;
   const frameX = (vw - frameW) / 2;
   const s = Math.max(frameW / ART_W, vh / ART_H);
@@ -37,14 +37,6 @@ function computeCoverBox(vw: number, vh: number) {
   };
 }
 
-/**
- * Theatrical hand-drawn graphite & ink-wash intro film:
- * 1. Calm warm-paper "Tap to begin" over the softly visible first frame
- * 2. Smooth 24fps 9:16 hand-drawn animated film synced with ambient piano
- * 3. Dissolves into the overhead lap view (`08-opening-closed.webp`) where
- *    tapping/swiping the album swings open a 3D linen cover, blooms the
- *    monochrome scene into warm watercolour, and expands straight into the Main Album.
- */
 export function IntroFilm({
   onStartAudio,
   onToggleAudio,
@@ -82,31 +74,25 @@ export function IntroFilm({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Preload the overhead lap book image quietly so the ending dissolve is instant
   useEffect(() => {
     const img = new Image();
     img.src = LAP_BOOK_SRC;
-    const t = window.setTimeout(() => setShowPrompt(true), 600);
+    const t = window.setTimeout(() => setShowPrompt(true), 500);
     return () => window.clearTimeout(t);
   }, []);
 
-  // Quiet Skip after 3s
   useEffect(() => {
     if (!started) return;
-    const t = window.setTimeout(() => setCanSkip(true), 3000);
+    const t = window.setTimeout(() => setCanSkip(true), 2500);
     return () => window.clearTimeout(t);
   }, [started]);
 
-  // Pause/resume video cleanly when browser tab is hidden/shown
   useEffect(() => {
     const onVis = () => {
       const v = videoRef.current;
       if (!v || !started || filmEnded) return;
-      if (document.hidden) {
-        v.pause();
-      } else {
-        v.play().catch(() => {});
-      }
+      if (document.hidden) v.pause();
+      else v.play().catch(() => {});
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
@@ -123,15 +109,12 @@ export function IntroFilm({
     const v = videoRef.current;
     if (v) {
       setIsBuffering(true);
-      // Do NOT set v.currentTime = 0 before play on iOS Safari — it triggers a seek stall.
-      const playPromise = v.play();
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise
-          .then(() => setIsBuffering(false))
-          .catch(() => {
-            setIsBuffering(false);
-            setFilmEnded(true);
-          });
+      const p = v.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => setIsBuffering(false)).catch(() => {
+          setIsBuffering(false);
+          setFilmEnded(true);
+        });
       }
     }
   };
@@ -139,7 +122,6 @@ export function IntroFilm({
   const handleTimeUpdate = () => {
     const v = videoRef.current;
     if (!v || filmEnded || !v.duration) return;
-    // Hand off seamlessly on the final frame with zero visual cut
     if (v.duration - v.currentTime <= 0.15) {
       setFilmEnded(true);
     }
@@ -158,7 +140,7 @@ export function IntroFilm({
   const handleSkip = () => {
     videoRef.current?.pause();
     setFadingOutFilm(true);
-    window.setTimeout(finishOnce, 500);
+    window.setTimeout(finishOnce, 480);
   };
 
   const coverBox = useMemo(
@@ -175,29 +157,20 @@ export function IntroFilm({
     <motion.div
       initial={{ opacity: 1 }}
       animate={{ opacity: fadingOutFilm ? 0 : 1 }}
-      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
       className="fixed inset-0 z-40 select-none overflow-hidden bg-[#F4F1EA]"
       style={{ height: '100svh' }}
     >
-      {/* Hand-drawn 0/1 binary film:
-          - Mobile (<768px): full-bleed 9:16 edge-to-edge screen-to-body ratio
-          - Desktop (>=768px): centered 9:16 Full HD binary canvas seamlessly flanked
-            by a subtle ambient warm-paper 0/1 texture across the full 16:9 widescreen */}
-      <div className="relative flex h-full w-full items-center justify-center bg-[#F4F1EA]">
-        {/* Desktop widescreen ambient warm-paper 0/1 wings */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 hidden overflow-hidden font-mono text-[9px] leading-[11px] tracking-[2px] text-[#5C5852]/[0.075] select-none md:block"
-        >
-          {Array.from({ length: 110 }).map((_, i) => (
-            <div key={i} className="whitespace-nowrap">
-              {'010011010110010010101100100101101001011001010011010110100101011001010110100101011001011010010110010100110101101001010110010101101001010110010110100101100101001101011010010101100101011010010101'.slice(
-                (i * 7) % 40
-              )}
-            </div>
-          ))}
-        </div>
+      {/* Living coloured 01 ambient canvas across desktop wings (eliminates blank desktop voids) */}
+      <BinaryAmbientBackdrop
+        bgPrimary="#F4F1EA"
+        bgSecondary="#EAE2D6"
+        accent="#A8877F"
+        intensity={0.85}
+      />
 
+      {/* Centered 9:16 portrait 0/1 film */}
+      <div className="relative z-10 flex h-full w-full items-center justify-center">
         <video
           ref={videoRef}
           src={FILM_SRC}
@@ -210,53 +183,51 @@ export function IntroFilm({
           onTimeUpdate={handleTimeUpdate}
           onEnded={() => setFilmEnded(true)}
           onError={() => setFilmEnded(true)}
-          className="relative z-10 h-full w-full object-cover md:max-w-[56.25svh] md:shadow-[0_0_90px_rgba(244,241,234,0.95)]"
+          className="relative z-10 h-full w-full object-cover md:max-w-[56.25svh] md:shadow-[0_0_80px_rgba(20,19,18,0.12)]"
         />
 
-        {/* Quiet buffering indicator only if mobile network is slow */}
         {started && isBuffering && !filmEnded && (
-          <div className="font-ui pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-[#F4F1EA]/90 px-4 py-1.5 text-[0.68rem] uppercase tracking-[0.2em] text-[#5C5852]">
+          <div className="font-ui pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#D9D4CA] bg-[#FBF9F4] px-4 py-1.5 text-[0.68rem] uppercase tracking-[0.2em] text-[#5C5852] shadow-sm">
             Loading…
           </div>
         )}
-
-        {/* Subtle warm paper grain overlay */}
-        <div className="film-grain pointer-events-none fixed inset-0 z-10 opacity-[0.03]" />
       </div>
 
-      {/* Pre-start calm title overlay over softly visible first frame */}
+      {/* Pre-start overlay: Custom botanical flower logo + crisp Begin pill (no "Pressed Flower" text!) */}
       <AnimatePresence>
         {!started && (
-          <motion.button
+          <motion.div
             key="start-overlay"
-            type="button"
-            onClick={handleStart}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-            aria-label="Tap to begin"
-            className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#F4F1EA]/55 px-6 text-center backdrop-blur-[2px] focus:outline-none"
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+            onClick={handleStart}
+            className="fixed inset-0 z-30 flex cursor-pointer flex-col items-center justify-center bg-[#F4F1EA]/62 px-6 text-center backdrop-blur-[2px]"
           >
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: showPrompt ? 1 : 0, y: showPrompt ? 0 : 12 }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col items-center gap-5"
+              transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col items-center gap-6"
             >
-              <h1 className="font-display text-[2.3rem] font-light tracking-[0.05em] text-[#1E1D1B] sm:text-[2.7rem]">
-                Pressed Flower
-              </h1>
-              <span className="h-px w-11 bg-[#5C5852]/40" aria-hidden="true" />
-              <span className="font-ui inline-flex min-h-[48px] items-center text-[0.76rem] uppercase tracking-[0.24em] text-[#5C5852]">
-                Tap to begin
-              </span>
+              <FlowerLogo size={84} />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleStart();
+                }}
+                className="font-ui inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] px-8 text-[0.72rem] uppercase tracking-[0.24em] text-[#1E1D1B] shadow-[0_8px_24px_-12px_rgba(20,19,18,0.22)] transition-transform duration-300 hover:scale-[1.02] hover:border-[#A8877F]"
+              >
+                Begin
+              </button>
             </motion.div>
-          </motion.button>
+          </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Final Scene: Overhead lap album (`08-opening-closed.webp`) + Interactive 3D Cover + Watercolour Bloom */}
+      {/* Final Scene: Exact final frame + interactive 3D cover + watercolour bloom */}
       <AnimatePresence>
         {started && filmEnded && (
           <motion.div
@@ -265,9 +236,8 @@ export function IntroFilm({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="book-stage fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-[#F4F1EA]"
+            className="book-stage fixed inset-0 z-30 flex items-center justify-center overflow-hidden"
           >
-            {/* Exact final frame of the film — zero visual jump */}
             <motion.img
               src={LAP_BOOK_SRC}
               alt=""
@@ -280,7 +250,6 @@ export function IntroFilm({
               className="pointer-events-none h-full w-full object-cover md:max-w-[56.25svh]"
             />
 
-            {/* Soft watercolour colour bloom sweeping outward from the flower album */}
             <motion.div
               aria-hidden="true"
               initial={{ opacity: 0, scale: 0.3 }}
@@ -297,7 +266,6 @@ export function IntroFilm({
               }}
             />
 
-            {/* Interactive album mapped onto the exact cover coordinates */}
             <motion.div
               style={{
                 position: 'fixed',
@@ -334,18 +302,16 @@ export function IntroFilm({
               aria-label="Open album"
               className="cursor-pointer focus:outline-none"
             >
-              {/* Inner blank warm-paper page that expands to fill the screen */}
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: bookOpen || sheetExpanding ? 1 : 0 }}
                 transition={{ duration: 0.35 }}
-                className="absolute inset-0 rounded-[2px] bg-[#F4F1EA]"
+                className="absolute inset-0 rounded-[2px] bg-[#FBF9F4]"
                 style={{
                   boxShadow: 'inset 12px 0 24px -16px rgba(30,29,27,0.22)',
                 }}
               />
 
-              {/* 3D hinged linen cover swinging open from the left spine */}
               {!prefersReduced && (
                 <motion.div
                   initial={{ rotateY: 0, opacity: 0 }}
@@ -368,37 +334,36 @@ export function IntroFilm({
               )}
             </motion.div>
 
-            {/* Quiet high-contrast prompt below the album */}
             {!bookOpen && (
               <motion.button
                 type="button"
                 onClick={handleOpenBook}
                 initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 0.94, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className="font-ui fixed bottom-12 left-1/2 z-40 inline-flex min-h-[48px] -translate-x-1/2 items-center rounded-full bg-[#F4F1EA]/90 px-6 text-[0.72rem] uppercase tracking-[0.22em] text-[#1E1D1B] shadow-sm backdrop-blur-sm"
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="font-ui fixed bottom-12 left-1/2 z-40 inline-flex min-h-[46px] -translate-x-1/2 items-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] px-7 text-[0.72rem] uppercase tracking-[0.22em] text-[#1E1D1B] shadow-md"
               >
-                Tap album to open
+                Open album
               </motion.button>
             )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Sound toggle (top-right, >=48px target) */}
+      {/* Crisp bordered Sound toggle */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           onToggleAudio();
         }}
-        aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
-        className="font-ui fixed right-4 top-4 z-50 inline-flex h-12 min-w-[48px] items-center justify-center rounded-full bg-[#F4F1EA]/70 px-3 text-[0.72rem] uppercase tracking-[0.16em] text-[#5C5852] backdrop-blur-sm transition-colors hover:text-[#1E1D1B]"
+        aria-label={isMuted ? 'Unmute music' : 'Mute music'}
+        className="font-ui fixed right-4 top-4 z-50 inline-flex h-10 min-w-[44px] items-center justify-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] px-3.5 text-[0.68rem] uppercase tracking-[0.16em] text-[#1E1D1B] shadow-sm transition-colors hover:border-[#A8877F]"
       >
         {isMuted ? '♪ off' : '♪ on'}
       </button>
 
-      {/* Quiet Skip button after 3s */}
+      {/* Crisp bordered Skip pill after 2.5s */}
       {started && canSkip && !bookOpen && (
         <motion.button
           type="button"
@@ -407,10 +372,9 @@ export function IntroFilm({
             handleSkip();
           }}
           initial={{ opacity: 0 }}
-          animate={{ opacity: 0.78 }}
-          whileHover={{ opacity: 1 }}
-          transition={{ duration: 0.6 }}
-          className="font-ui fixed bottom-6 right-5 z-50 inline-flex h-12 min-w-[48px] items-center justify-center rounded-full bg-[#F4F1EA]/70 px-4 text-[0.72rem] uppercase tracking-[0.2em] text-[#5C5852] backdrop-blur-sm"
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.5 }}
+          className="font-ui fixed bottom-6 right-5 z-50 inline-flex h-10 min-w-[48px] items-center justify-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] px-4 text-[0.68rem] uppercase tracking-[0.2em] text-[#1E1D1B] shadow-sm transition-colors hover:border-[#A8877F]"
         >
           Skip
         </motion.button>

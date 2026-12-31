@@ -194,8 +194,51 @@ export const ALBUM_PAGES: AlbumPage[] = [
 
 export const ALBUM_PHOTOS: AlbumPhoto[] = ALBUM_PAGES.flatMap((p) => p.photos);
 
+/** Lookup each photo's matched Bengali caption for the Lightbox */
+export const PHOTO_CAPTION_BY_ID: Record<string, string> = Object.fromEntries(
+  ALBUM_PAGES.flatMap((p) => p.photos.map((ph) => [ph.id, p.quoteBn]))
+);
+
+/**
+ * Eight delicate chapter keepsake tokens tucked naturally onto the opening
+ * page of each chapter (zero em-dashes, one consistent quiet Bengali voice).
+ */
+export const CHAPTER_TOKENS: Record<string, { label: string; note: string }> = {
+  'শাপলার বিল': {
+    label: 'প্রথম স্মৃতি',
+    note: 'ভোরের কুয়াশা আর গোলাপি শাপলার এই সকালটা আজও মনে পড়লে মন শান্ত হয়ে যায়।',
+  },
+  'শরতের কাশবন': {
+    label: 'শরতের চিঠি',
+    note: 'সাদা মেঘ আর কাশফুলের মতোই তোমার উপস্থিতি ছিল হালকা ও স্নিগ্ধ।',
+  },
+  'মাটির শিল্পালয়': {
+    label: 'শিল্পের নীরবতা',
+    note: 'রঙ ছাড়াই কাঁচা মাটিতে যেমন মায়া থাকে, কিছু মানুষের সৌন্দর্যও ঠিক তেমন।',
+  },
+  'সোনালী মাঠ': {
+    label: 'হেমন্তের রোদ',
+    note: 'কোনো তাড়া ছাড়া একটি খোলা মাঠ আর নরম রোদের বিকেল।',
+  },
+  'ছায়াঘেরা পথ': {
+    label: 'এক কাপ চা',
+    note: 'একটি ফুল আর এক কাপ চায়ের মতো ছোট মুহূর্তগুলোই সবচেয়ে বেশি মনে থাকে।',
+  },
+  'শারদীয়া সকাল': {
+    label: 'সকালের আলো',
+    note: 'হলুদ শাড়ি আর লাল চুড়ির এই সকালগুলো ছিল উৎসবের সবচেয়ে সুন্দর অংশ।',
+  },
+  'উৎসবের সন্ধ্যা': {
+    label: 'আলোর সন্ধ্যা',
+    note: 'হাজার মানুষের ভিড়ের মাঝেও তোমার হাসিটা আলাদা করে চোখে পড়ত।',
+  },
+  'শেষ আলোর মায়া': {
+    label: 'শেষের প্রশান্তি',
+    note: 'সব কোলাহল থেমে যাওয়ার পর যে নীরব সম্মান থেকে যায়, এই পাতাগুলো তারই জন্য।',
+  },
+};
+
 export const OPENING_DEDICATION = {
-  title: 'Pressed Flower',
   subtitleBn: 'কিছু সুন্দর সময়, সযত্নে রাখা প্রতিটি পাতায়।',
 };
 

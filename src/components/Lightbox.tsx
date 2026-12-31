@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import type { AlbumPhoto } from '../content/album';
+import { PHOTO_CAPTION_BY_ID, type AlbumPhoto } from '../content/album';
 
 interface LightboxProps {
   photos: AlbumPhoto[];
   activeIndex: number | null;
   onClose: () => void;
   onChangeIndex: (next: number) => void;
+}
+
+const BENGALI_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+function toBn(n: number): string {
+  return String(n)
+    .padStart(2, '0')
+    .replace(/\d/g, (d) => BENGALI_DIGITS[Number(d)]);
 }
 
 export function Lightbox({
@@ -17,15 +24,24 @@ export function Lightbox({
 }: LightboxProps) {
   const [zoomed, setZoomed] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const lastTapRef = useRef<number>(0);
   const pushedHistoryRef = useRef(false);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const isOpen = activeIndex !== null;
   const photo = activeIndex !== null ? photos[activeIndex] : null;
+  const caption = photo ? PHOTO_CAPTION_BY_ID[photo.id] : '';
 
-  // Reset zoom when changing photo
   useEffect(() => {
     setZoomed(false);
   }, [activeIndex]);
+
+  // Focus management for accessibility when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      window.setTimeout(() => closeBtnRef.current?.focus(), 60);
+    }
+  }, [isOpen]);
 
   // Mobile back button closes lightbox instead of leaving the album
   useEffect(() => {
@@ -55,7 +71,6 @@ export function Lightbox({
     }
   };
 
-  // Keyboard navigation
   useEffect(() => {
     if (!isOpen || activeIndex === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -67,7 +82,6 @@ export function Lightbox({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, activeIndex, photos.length, onChangeIndex]);
 
-  // Lock body scroll while lightbox is open
   useEffect(() => {
     if (!isOpen) return;
     const prev = document.body.style.overflow;
@@ -97,70 +111,117 @@ export function Lightbox({
     }
   };
 
+  const handlePhotoTap = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 320) {
+      setZoomed((z) => !z);
+    }
+    lastTapRef.current = now;
+  };
+
   return (
     <AnimatePresence>
       {isOpen && photo && activeIndex !== null && (
         <motion.div
           key="lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full screen photograph viewer"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#141312] px-4 py-16 text-[#F4F1EA]"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-[#141312] px-4 py-4 text-[#F4F1EA]"
+          style={{
+            paddingTop: 'max(16px, env(safe-area-inset-top))',
+            paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
+          }}
         >
-          {/* Top bar: counter & visible 48px close button */}
-          <div className="fixed left-0 right-0 top-0 z-10 flex items-center justify-between px-4 py-3">
-            <span className="font-ui text-[0.72rem] tracking-[0.2em] text-[#D9D4CA]/70">
-              {String(activeIndex + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')}
+          {/* Top bar: Bengali counter, Zoom button, Close button */}
+          <div className="z-20 flex w-full max-w-[680px] items-center justify-between">
+            <span lang="bn" className="text-[0.82rem] text-[#D9D4CA]/85" style={{ lineHeight: 1.3 }}>
+              {toBn(activeIndex + 1)} / {toBn(photos.length)}
             </span>
-            <button
-              type="button"
-              onClick={handleClose}
-              aria-label="Close photograph"
-              className="font-ui inline-flex h-12 min-w-[48px] items-center justify-center px-3 text-[0.72rem] uppercase tracking-[0.2em] text-[#F4F1EA]/90 transition-opacity hover:opacity-100"
-            >
-              Close
-            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setZoomed((z) => !z)}
+                aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
+                className="inline-flex h-10 min-w-[40px] items-center justify-center rounded-full border border-[#F4F1EA]/20 bg-[#F4F1EA]/10 px-3 text-sm text-[#F4F1EA] transition-colors hover:bg-[#F4F1EA]/20"
+              >
+                {zoomed ? '−' : '+'}
+              </button>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                onClick={handleClose}
+                aria-label="Close photograph"
+                className="inline-flex h-10 min-w-[48px] items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/12 px-4 text-[0.8rem] text-[#F4F1EA] transition-colors hover:bg-[#F4F1EA]/22"
+              >
+                <span lang="bn" style={{ lineHeight: 1.2 }}>
+                  বন্ধ
+                </span>
+              </button>
+            </div>
           </div>
 
-          {/* Photo */}
-          <motion.div
-            key={photo.id}
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: zoomed ? 1.55 : 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-            onClick={() => setZoomed((z) => !z)}
-            className="flex max-h-[80svh] max-w-[92vw] cursor-zoom-in items-center justify-center"
-          >
-            <img
-              src={photo.src}
-              width={photo.width}
-              height={photo.height}
-              alt={photo.alt}
-              className="max-h-[80svh] max-w-[92vw] object-contain"
-            />
-          </motion.div>
+          {/* Center Photo Stage with double-tap / double-click zoom */}
+          <div className="relative flex flex-1 w-full max-w-[820px] items-center justify-center overflow-hidden py-3">
+            <motion.div
+              key={photo.id}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: zoomed ? 1.95 : 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              onClick={handlePhotoTap}
+              onDoubleClick={() => setZoomed((z) => !z)}
+              className={`flex max-h-[68svh] max-w-[90vw] items-center justify-center ${
+                zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
+              }`}
+            >
+              <img
+                src={photo.src}
+                width={photo.width}
+                height={photo.height}
+                alt={photo.alt}
+                className="max-h-[68svh] max-w-[90vw] object-contain"
+              />
+            </motion.div>
+          </div>
 
-          {/* Subtle desktop side controls */}
-          <button
-            type="button"
-            onClick={() => onChangeIndex((activeIndex - 1 + photos.length) % photos.length)}
-            aria-label="Previous photograph"
-            className="fixed left-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center text-xl text-[#F4F1EA]/60 transition-colors hover:text-[#F4F1EA] sm:flex"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeIndex((activeIndex + 1) % photos.length)}
-            aria-label="Next photograph"
-            className="fixed right-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center text-xl text-[#F4F1EA]/60 transition-colors hover:text-[#F4F1EA] sm:flex"
-          >
-            ›
-          </button>
+          {/* Bottom bar: Bengali caption + accessible Prev / Next arrows on BOTH mobile & desktop */}
+          <div className="z-20 flex w-full max-w-[540px] flex-col items-center gap-3">
+            {caption && (
+              <p
+                lang="bn"
+                className="max-w-[360px] text-center text-[0.88rem] text-[#F4F1EA]/85"
+                style={{ lineHeight: 1.65 }}
+              >
+                {caption}
+              </p>
+            )}
+            <div className="flex items-center gap-6">
+              <button
+                type="button"
+                onClick={() => onChangeIndex((activeIndex - 1 + photos.length) % photos.length)}
+                aria-label="Previous photograph"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/10 text-xl text-[#F4F1EA] transition-colors hover:bg-[#F4F1EA]/22"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeIndex((activeIndex + 1) % photos.length)}
+                aria-label="Next photograph"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/10 text-xl text-[#F4F1EA] transition-colors hover:bg-[#F4F1EA]/22"
+              >
+                ›
+              </button>
+            </div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
