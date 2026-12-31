@@ -1,16 +1,20 @@
 :root {
-  /* Core palette — Pressed Flowers blueprint */
+  /* Calm neutral surfaces & high-contrast ink */
   --paper: #f4f1ea;
   --print-white: #fbf9f4;
-  --charcoal: #1e1d1b;
-  --graphite: #5c5852;
+  --charcoal: #1a1917;
+  --graphite: #59554f;
   --mist: #d9d4ca;
-  --faded-rose: #a8877f;
-  --sunset-gold: #e8c9a9;
-  --dried-sage: #8a8f7e;
+  --hairline: rgba(26, 25, 23, 0.11);
+  --hairline-strong: rgba(26, 25, 23, 0.18);
   --ink: #141312;
 
-  /* Typography */
+  /* Strictly ONE primary accent used sparingly for CTAs & active states */
+  --accent: #8f655d;
+  --accent-soft: rgba(143, 101, 93, 0.12);
+  --faded-rose: #8f655d;
+
+  /* Expressive display + clean body typography */
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-serif: 'EB Garamond', Georgia, serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -19,10 +23,21 @@
   --font-bn-serif: 'Noto Serif Bengali', 'Tiro Bangla', serif;
   --font-bn-sans: 'Hind Siliguri', system-ui, sans-serif;
 
+  /* Mathematical 1.25 type scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.563rem;
+
+  /* Consistent depth, radii & 8px spacing scale */
+  --radius-card: 6px;
+  --radius-popover: 12px;
+  --radius-pill: 9999px;
+  --shadow-soft: 0 1px 2px rgba(20, 19, 18, 0.04), 0 8px 24px -10px rgba(20, 19, 18, 0.12);
+  --shadow-elevated: 0 1px 2px rgba(20, 19, 18, 0.05), 0 16px 40px -16px rgba(20, 19, 18, 0.2), 0 32px 72px -28px rgba(20, 19, 18, 0.24);
+
   /* Motion */
   --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Layout */
-  --side-margin-mobile: 24px;
-  --moment-gap: clamp(88px, 14vh, 128px);
+  --transition-ui: 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }

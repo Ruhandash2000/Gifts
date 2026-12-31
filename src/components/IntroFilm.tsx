@@ -230,7 +230,7 @@ export function IntroFilm({
                   e.stopPropagation();
                   handleStart();
                 }}
-                className="font-ui inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] px-8 text-[0.72rem] uppercase tracking-[0.24em] text-[#1E1D1B] shadow-[0_8px_24px_-12px_rgba(20,19,18,0.22)] transition-transform duration-300 hover:scale-[1.02] hover:border-[#A8877F]"
+                className="ui-lift font-ui inline-flex min-h-[48px] items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-[#FBF9F4] px-8 text-[0.75rem] font-medium uppercase tracking-[0.22em] text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)]"
               >
                 Begin
               </button>
@@ -353,7 +353,7 @@ export function IntroFilm({
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="font-ui fixed bottom-12 left-1/2 z-40 inline-flex min-h-[46px] -translate-x-1/2 items-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] px-7 text-[0.72rem] uppercase tracking-[0.22em] text-[#1E1D1B] shadow-md"
+                className="ui-lift font-ui fixed bottom-12 left-1/2 z-40 inline-flex min-h-[48px] -translate-x-1/2 items-center rounded-full border border-[var(--hairline-strong)] bg-[#FBF9F4] px-8 text-[0.75rem] font-medium uppercase tracking-[0.22em] text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)]"
               >
                 Open album
               </motion.button>
@@ -384,7 +384,7 @@ export function IntroFilm({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5 }}
-          className="font-ui fixed bottom-6 right-5 z-50 inline-flex h-10 min-w-[48px] items-center justify-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] px-4 text-[0.68rem] uppercase tracking-[0.2em] text-[#1E1D1B] shadow-sm transition-colors hover:border-[#A8877F]"
+          className="ui-lift font-ui fixed bottom-6 right-4 z-50 inline-flex h-10 min-w-[48px] items-center justify-center rounded-full border border-[var(--hairline)] bg-[#FBF9F4] px-4 text-[0.75rem] font-medium uppercase tracking-[0.18em] text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)]"
         >
           Skip
         </motion.button>

@@ -14,6 +14,7 @@ import { FlowerLogo } from './flora/FlowerLogo';
 import { PressedBloom } from './flora/Botanicals';
 import { ClosingToken } from './ClosingToken';
 import { Lightbox } from './Lightbox';
+import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from './Icons';
 
 interface AlbumProps {
   onReplay: () => void;
@@ -122,7 +123,7 @@ function MattedPrint({
         onOpen(photo.id);
       }}
       aria-label={`View ${photo.alt} full screen`}
-      className={`group block bg-[#FFFFFF] p-1.5 pb-3 text-left shadow-[0_8px_24px_-12px_rgba(20,19,18,0.28)] ring-1 ring-[#D9D4CA]/70 transition-transform duration-500 active:scale-[0.985] focus:outline-none ${className}`}
+      className={`ui-lift group block rounded-[4px] border border-[var(--hairline)] bg-[#FFFFFF] p-2 pb-4 text-left shadow-[var(--shadow-soft)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${className}`}
     >
       <div className="overflow-hidden bg-[#ECE8DF]">
         <img
@@ -154,11 +155,11 @@ function PhotoPageContent({
   const tokenMeta = CHAPTER_TOKENS[page.chapter];
 
   return (
-    <div className="flex h-full w-full flex-col justify-between px-5 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-5">
+    <div className="flex h-full w-full flex-col justify-between p-4 sm:p-6">
       {/* Top chapter header with synced page number & optional interactive chapter token seal */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#D9D4CA]/65 pb-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2">
         <div className="flex items-center gap-2">
-          <span lang="bn" className="text-[0.78rem] text-[#5C5852]" style={{ lineHeight: 1.35 }}>
+          <span lang="bn" className="text-[0.8rem] text-[var(--graphite)]" style={{ lineHeight: 1.35 }}>
             {page.chapter}
           </span>
           {hasChapterToken && tokenMeta && (
@@ -168,7 +169,7 @@ function PhotoPageContent({
                 e.stopPropagation();
                 onOpenChapterToken(page.chapter);
               }}
-              className="inline-flex items-center gap-1 rounded-full border border-[#A8877F]/50 bg-[#F4F1EA] px-2.5 py-0.5 text-[0.68rem] text-[#7D5D55] transition-colors hover:border-[#A8877F] hover:bg-[#EFE7E2]"
+              className="ui-lift inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-0.5 text-[0.72rem] text-[var(--accent)] hover:border-[var(--accent)]"
             >
               <span aria-hidden="true">✿</span>
               <span lang="bn" style={{ lineHeight: 1.2 }}>
@@ -404,13 +405,13 @@ export function Album({
 
       {/* Top minimal header — aligned to exact book width, custom flower emblem instead of text */}
       <header
-        className={`relative z-20 flex items-center justify-between pt-3 sm:pt-5 ${columnWidthClass}`}
+        className={`relative z-20 flex items-center justify-between pt-4 sm:pt-6 ${columnWidthClass}`}
       >
         <button
           type="button"
           onClick={() => goToPage(0)}
           aria-label="Go to opening page"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D9D4CA]/80 bg-[#FBF9F4] shadow-sm transition-transform hover:scale-105"
+          className="ui-lift inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--hairline)] bg-[#FBF9F4] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
         >
           <FlowerLogo size={26} />
         </button>
@@ -454,7 +455,7 @@ export function Album({
 
           {/* Book base sheet — own 3D perspective so turning leaf visibly lifts in 3D space */}
           <div
-            className="relative h-full w-full rounded-[3px] rounded-l-[2px] bg-[#FBF9F4] shadow-[0_24px_60px_-24px_rgba(20,19,18,0.34),0_6px_18px_-8px_rgba(20,19,18,0.14)] ring-1 ring-[#D9D4CA]/80"
+            className="surface-elevated relative h-full w-full bg-[#FBF9F4]"
             style={{ perspective: '1250px', transformStyle: 'preserve-3d' }}
           >
             {/* Subtle clothbound left spine crease */}
@@ -511,47 +512,47 @@ export function Album({
 
                 {/* Page 0: Opening Dedication with Stationery Frame & Refined Bengali Typography */}
                 {pageIndex === 0 && (
-                  <div className="relative flex h-full w-full flex-col items-center justify-center px-8 text-center">
+                  <div className="relative flex h-full w-full flex-col items-center justify-center p-8 text-center">
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-4 rounded-[2px] border border-[#D9D4CA]/55"
+                      className="pointer-events-none absolute inset-4 rounded-[4px] border border-[var(--hairline)]"
                     />
-                    <FlowerLogo size={84} className="mb-5" />
+                    <FlowerLogo size={80} className="mb-6" />
                     <span
                       lang="bn"
-                      className="text-[0.76rem] text-[#8E7B73]"
+                      className="text-[0.75rem] text-[var(--accent)]"
                       style={{ lineHeight: 1.4 }}
                     >
                       {OPENING_DEDICATION.eyebrowBn}
                     </span>
-                    <span aria-hidden="true" className="my-3 h-px w-8 bg-[#D9D4CA]" />
+                    <span aria-hidden="true" className="my-4 h-px w-8 bg-[var(--hairline-strong)]" />
                     <p
                       lang="bn"
-                      className="font-display max-w-[270px] text-[1.18rem] text-[#1E1D1B]"
-                      style={{ lineHeight: 1.65, textWrap: 'balance' }}
+                      className="font-display max-w-[272px] text-[1.25rem] text-[var(--charcoal)]"
+                      style={{ lineHeight: 1.6, textWrap: 'balance' }}
                     >
                       {OPENING_DEDICATION.titleBn}
                     </p>
                     <p
                       lang="bn"
-                      className="mt-2.5 max-w-[276px] text-[0.94rem] text-[#4E4A44]"
-                      style={{ lineHeight: 1.85, textWrap: 'balance' }}
+                      className="mt-2 max-w-[280px] text-[0.94rem] text-[var(--graphite)]"
+                      style={{ lineHeight: 1.8, textWrap: 'balance' }}
                     >
                       {OPENING_DEDICATION.subtitleBn}
                     </p>
                     <button
                       type="button"
                       onClick={goNext}
-                      className="mt-8 inline-flex h-11 items-center gap-2 rounded-full border border-[#D9D4CA] bg-[#F4F1EA] px-6 text-[0.84rem] text-[#1E1D1B] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#A8877F]"
+                      className="ui-lift mt-8 inline-flex h-11 items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-[#F4F1EA] px-6 text-[0.875rem] text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
                     >
                       <span lang="bn" style={{ lineHeight: 1.2 }}>
                         পাতা উল্টাও
                       </span>
-                      <span aria-hidden="true">→</span>
+                      <ArrowRightIcon size={15} className="text-[var(--accent)]" />
                     </button>
                     <span
                       lang="bn"
-                      className="mt-4 text-[0.72rem] text-[#8A837A]"
+                      className="mt-4 text-[0.75rem] text-[var(--graphite)]/80"
                       style={{ lineHeight: 1.4 }}
                     >
                       {OPENING_DEDICATION.hintBn}
@@ -645,41 +646,34 @@ export function Album({
         </div>
       </main>
 
-      {/* Bottom tactile page-turner — exact same width as Header & Book, visible slider thumb, solid disabled buttons */}
+      {/* Bottom tactile page-turner — exact same width as Header & Book, strict 8px spacing */}
       <footer
-        className={`relative z-20 flex flex-col items-center gap-2 pb-4 pt-1 sm:pb-6 ${columnWidthClass}`}
+        className={`relative z-20 flex flex-col items-center gap-2 pb-4 pt-2 sm:pb-6 ${columnWidthClass}`}
       >
-        <div className="flex w-full items-center justify-between gap-3">
+        <div className="flex w-full items-center justify-between gap-4">
           <button
             type="button"
             onClick={goPrev}
             disabled={pageIndex === 0}
             aria-label="Previous page"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] text-lg text-[#1E1D1B] shadow-sm transition-colors hover:border-[#A8877F] disabled:text-[#1E1D1B]/25"
+            className="ui-lift inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--hairline)] bg-[#FBF9F4] text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] disabled:text-[var(--charcoal)]/25 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
           >
-            ‹
+            <ChevronLeftIcon size={18} />
           </button>
 
-          {/* Interactive progress scrubber with visible thumb dot & Bengali page counter */}
-          <div className="flex flex-1 flex-col items-center gap-1.5">
+          {/* Interactive progress scrubber with single accent color & Bengali page counter */}
+          <div className="flex flex-1 flex-col items-center gap-2">
             <div className="relative flex h-6 w-full items-center">
-              <div className="h-[3px] w-full rounded-full bg-[#1E1D1B]/15">
+              <div className="h-[3px] w-full rounded-full bg-[#1A1917]/12">
                 <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${progressPct}%`,
-                    backgroundColor: ambient.accent,
-                  }}
+                  className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+                  style={{ width: `${progressPct}%` }}
                 />
               </div>
-              {/* Visible circular scrubber thumb */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#FBF9F4] shadow-sm transition-all duration-300"
-                style={{
-                  left: `${progressPct}%`,
-                  backgroundColor: ambient.accent,
-                }}
+                className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#FBF9F4] bg-[var(--accent)] shadow-sm transition-all duration-300"
+                style={{ left: `${progressPct}%` }}
               />
               <input
                 type="range"
@@ -693,7 +687,7 @@ export function Album({
             </div>
             <span
               lang="bn"
-              className="rounded-full bg-[#FBF9F4]/90 px-3 py-0.5 text-[0.72rem] text-[#5C5852]"
+              className="rounded-full border border-[var(--hairline)] bg-[#FBF9F4]/95 px-3 py-0.5 text-[0.75rem] text-[var(--graphite)]"
               style={{ lineHeight: 1.3 }}
             >
               পৃষ্ঠা {toBnNumber(pageIndex + 1)} / {toBnNumber(totalPages)}
@@ -705,9 +699,9 @@ export function Album({
             onClick={goNext}
             disabled={pageIndex === totalPages - 1}
             aria-label="Next page"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] text-lg text-[#1E1D1B] shadow-sm transition-colors hover:border-[#A8877F] disabled:text-[#1E1D1B]/25"
+            className="ui-lift inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--hairline)] bg-[#FBF9F4] text-[var(--charcoal)] shadow-[var(--shadow-soft)] hover:border-[var(--accent)] disabled:text-[var(--charcoal)]/25 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
           >
-            ›
+            <ChevronRightIcon size={18} />
           </button>
         </div>
       </footer>

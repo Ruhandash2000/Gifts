@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PHOTO_CAPTION_BY_ID, type AlbumPhoto } from '../content/album';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  MinusIcon,
+  PlusIcon,
+} from './Icons';
 
 interface LightboxProps {
   photos: AlbumPhoto[];
@@ -150,17 +157,18 @@ export function Lightbox({
                 type="button"
                 onClick={() => setZoomed((z) => !z)}
                 aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
-                className="inline-flex h-10 min-w-[40px] items-center justify-center rounded-full border border-[#F4F1EA]/20 bg-[#F4F1EA]/10 px-3 text-sm text-[#F4F1EA] transition-colors hover:bg-[#F4F1EA]/20"
+                className="ui-lift inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#F4F1EA]/20 bg-[#F4F1EA]/10 text-[#F4F1EA] hover:bg-[#F4F1EA]/20"
               >
-                {zoomed ? '−' : '+'}
+                {zoomed ? <MinusIcon size={15} /> : <PlusIcon size={15} />}
               </button>
               <button
                 ref={closeBtnRef}
                 type="button"
                 onClick={handleClose}
                 aria-label="Close photograph"
-                className="inline-flex h-10 min-w-[48px] items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/12 px-4 text-[0.8rem] text-[#F4F1EA] transition-colors hover:bg-[#F4F1EA]/22"
+                className="ui-lift inline-flex h-10 min-w-[48px] items-center justify-center gap-1.5 rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/12 px-4 text-[0.8rem] text-[#F4F1EA] hover:bg-[#F4F1EA]/22"
               >
+                <CloseIcon size={14} />
                 <span lang="bn" style={{ lineHeight: 1.2 }}>
                   বন্ধ
                 </span>
@@ -208,17 +216,17 @@ export function Lightbox({
                 type="button"
                 onClick={() => onChangeIndex((activeIndex - 1 + photos.length) % photos.length)}
                 aria-label="Previous photograph"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/10 text-xl text-[#F4F1EA] transition-colors hover:bg-[#F4F1EA]/22"
+                className="ui-lift inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/10 text-[#F4F1EA] hover:bg-[#F4F1EA]/22"
               >
-                ‹
+                <ChevronLeftIcon size={18} />
               </button>
               <button
                 type="button"
                 onClick={() => onChangeIndex((activeIndex + 1) % photos.length)}
                 aria-label="Next photograph"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/10 text-xl text-[#F4F1EA] transition-colors hover:bg-[#F4F1EA]/22"
+                className="ui-lift inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/10 text-[#F4F1EA] hover:bg-[#F4F1EA]/22"
               >
-                ›
+                <ChevronRightIcon size={18} />
               </button>
             </div>
           </div>
