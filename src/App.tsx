@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Album } from './components/Album';
 import { IntroFilm } from './components/IntroFilm';
 import { useAmbientAudio } from './hooks/useAmbientAudio';
+import { usePageTurnSound } from './hooks/usePageTurnSound';
 
 export function App() {
   const [filmActive, setFilmActive] = useState(true);
   const [filmKey, setFilmKey] = useState(0);
   const audio = useAmbientAudio();
+  const pageTurn = usePageTurnSound(audio.isMuted);
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -15,6 +17,11 @@ export function App() {
       document.body.style.overflow = '';
     };
   }, []);
+
+  const handleStartAudio = useCallback(() => {
+    audio.start();
+    pageTurn.unlock();
+  }, [audio, pageTurn]);
 
   const handleReplay = () => {
     setFilmKey((k) => k + 1);
@@ -27,8 +34,13 @@ export function App() {
       <div aria-hidden={filmActive} inert={filmActive || undefined}>
         <Album
           onReplay={handleReplay}
-          onToggleAudio={audio.toggleMute}
           isMuted={audio.isMuted}
+          volume={audio.volume}
+          trackIndex={audio.trackIndex}
+          onToggleAudio={audio.toggleMute}
+          onVolumeChange={audio.setVolume}
+          onSelectTrack={audio.selectTrack}
+          onPageTurn={pageTurn.playPageTurn}
           revealed={!filmActive}
         />
       </div>
@@ -36,9 +48,14 @@ export function App() {
       {filmActive && (
         <IntroFilm
           key={filmKey}
-          onStartAudio={audio.start}
-          onToggleAudio={audio.toggleMute}
+          onStartAudio={handleStartAudio}
           isMuted={audio.isMuted}
+          volume={audio.volume}
+          trackIndex={audio.trackIndex}
+          onToggleAudio={audio.toggleMute}
+          onVolumeChange={audio.setVolume}
+          onSelectTrack={audio.selectTrack}
+          onPageTurn={pageTurn.playPageTurn}
           onComplete={() => setFilmActive(false)}
         />
       )}

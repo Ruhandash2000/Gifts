@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BinaryAmbientBackdrop } from './BinaryAmbientBackdrop';
+import { AudioControl } from './AudioControl';
 import { PressedBloom } from './flora/Botanicals';
 import { FlowerLogo } from './flora/FlowerLogo';
 
 interface IntroFilmProps {
   onStartAudio: () => void;
   onToggleAudio: () => void;
+  onVolumeChange: (v: number) => void;
+  onSelectTrack: (idx: number) => void;
+  onPageTurn: () => void;
   isMuted: boolean;
+  volume: number;
+  trackIndex: number;
   onComplete: () => void;
 }
 
@@ -40,7 +46,12 @@ function computeCoverBox(vw: number, vh: number) {
 export function IntroFilm({
   onStartAudio,
   onToggleAudio,
+  onVolumeChange,
+  onSelectTrack,
+  onPageTurn,
   isMuted,
+  volume,
+  trackIndex,
   onComplete,
 }: IntroFilmProps) {
   const prefersReduced = useReducedMotion();
@@ -129,6 +140,7 @@ export function IntroFilm({
 
   const handleOpenBook = () => {
     if (bookOpen) return;
+    onPageTurn();
     setBookOpen(true);
     window.setTimeout(() => {
       setSheetExpanding(true);
@@ -350,18 +362,16 @@ export function IntroFilm({
         )}
       </AnimatePresence>
 
-      {/* Crisp bordered Sound toggle */}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleAudio();
-        }}
-        aria-label={isMuted ? 'Unmute music' : 'Mute music'}
-        className="font-ui fixed right-4 top-4 z-50 inline-flex h-10 min-w-[44px] items-center justify-center rounded-full border border-[#D9D4CA] bg-[#FBF9F4] px-3.5 text-[0.68rem] uppercase tracking-[0.16em] text-[#1E1D1B] shadow-sm transition-colors hover:border-[#A8877F]"
-      >
-        {isMuted ? '♪ off' : '♪ on'}
-      </button>
+      {/* Sound, volume & track selector */}
+      <AudioControl
+        isMuted={isMuted}
+        volume={volume}
+        trackIndex={trackIndex}
+        onToggleMute={onToggleAudio}
+        onVolumeChange={onVolumeChange}
+        onSelectTrack={onSelectTrack}
+        className="fixed right-4 top-4 z-50"
+      />
 
       {/* Crisp bordered Skip pill after 2.5s */}
       {started && canSkip && !bookOpen && (

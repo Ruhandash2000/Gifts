@@ -9,6 +9,7 @@ import {
   type AlbumPhoto,
 } from '../content/album';
 import { BinaryAmbientBackdrop } from './BinaryAmbientBackdrop';
+import { AudioControl } from './AudioControl';
 import { FlowerLogo } from './flora/FlowerLogo';
 import { PressedBloom } from './flora/Botanicals';
 import { ClosingToken } from './ClosingToken';
@@ -17,7 +18,12 @@ import { Lightbox } from './Lightbox';
 interface AlbumProps {
   onReplay: () => void;
   onToggleAudio: () => void;
+  onVolumeChange: (v: number) => void;
+  onSelectTrack: (idx: number) => void;
+  onPageTurn: () => void;
   isMuted: boolean;
+  volume: number;
+  trackIndex: number;
   revealed: boolean;
 }
 
@@ -211,7 +217,17 @@ function PhotoPageContent({
   );
 }
 
-export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps) {
+export function Album({
+  onReplay,
+  onToggleAudio,
+  onVolumeChange,
+  onSelectTrack,
+  onPageTurn,
+  isMuted,
+  volume,
+  trackIndex,
+  revealed,
+}: AlbumProps) {
   const prefersReduced = useReducedMotion();
   const totalPages = ALBUM_PAGES.length + 2; // 0 = Opening, 1..63 = Photos, 64 = Token
   const [pageIndex, setPageIndex] = useState(0);
@@ -225,11 +241,12 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
     (next: number) => {
       const clamped = Math.max(0, Math.min(totalPages - 1, next));
       if (clamped === pageIndex) return;
+      onPageTurn();
       setActiveTokenChapter(null);
       setDirection(clamped > pageIndex ? 1 : -1);
       setPageIndex(clamped);
     },
-    [pageIndex, totalPages]
+    [onPageTurn, pageIndex, totalPages]
   );
 
   const goNext = useCallback(() => goToPage(pageIndex + 1), [goToPage, pageIndex]);
@@ -347,14 +364,14 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
         </button>
 
         {revealed && (
-          <button
-            type="button"
-            onClick={onToggleAudio}
-            aria-label={isMuted ? 'Unmute music' : 'Mute music'}
-            className="font-ui inline-flex h-10 min-w-[44px] items-center justify-center rounded-full border border-[#D9D4CA]/80 bg-[#FBF9F4] px-3.5 text-[0.68rem] uppercase tracking-[0.16em] text-[#1E1D1B] shadow-sm transition-colors hover:border-[#A8877F]"
-          >
-            {isMuted ? '♪ off' : '♪ on'}
-          </button>
+          <AudioControl
+            isMuted={isMuted}
+            volume={volume}
+            trackIndex={trackIndex}
+            onToggleMute={onToggleAudio}
+            onVolumeChange={onVolumeChange}
+            onSelectTrack={onSelectTrack}
+          />
         )}
       </header>
 
