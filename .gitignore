@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+.wrangler/
+.cloudflare/
+Picturs/
+Musics/
+assets/
+public/photos/
+public/intro/
+public/audio/
+public/textures/
+claude_project_bundle.md
+*.tsbuildinfo
+*.log

@@ -1,0 +1,28 @@
+:root {
+  /* Core palette — Pressed Flowers blueprint */
+  --paper: #f4f1ea;
+  --print-white: #fbf9f4;
+  --charcoal: #1e1d1b;
+  --graphite: #5c5852;
+  --mist: #d9d4ca;
+  --faded-rose: #a8877f;
+  --sunset-gold: #e8c9a9;
+  --dried-sage: #8a8f7e;
+  --ink: #141312;
+
+  /* Typography */
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-serif: 'EB Garamond', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --font-bn-display: 'Tiro Bangla', 'Noto Serif Bengali', serif;
+  --font-bn-serif: 'Noto Serif Bengali', 'Tiro Bangla', serif;
+  --font-bn-sans: 'Hind Siliguri', system-ui, sans-serif;
+
+  /* Motion */
+  --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Layout */
+  --side-margin-mobile: 24px;
+  --moment-gap: clamp(88px, 14vh, 128px);
+}
