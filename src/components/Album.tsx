@@ -165,20 +165,15 @@ function PhotoPageContent({
         )}
       </div>
 
-      {/* Poetic Bengali quote + optional English literary echo */}
-      <div className="border-t border-[#D9D4CA]/55 pt-3 text-center">
+      {/* Poetic Bengali quote on a crisp readable warm-paper strip over the 010101 page */}
+      <div className="border-t border-[#D9D4CA]/65 pt-2.5 text-center">
         <p
           lang="bn"
-          className="mx-auto max-w-[340px] text-[0.92rem] text-[#1E1D1B] sm:text-[0.98rem]"
-          style={{ lineHeight: 1.78 }}
+          className="mx-auto inline-block max-w-[330px] rounded-[2px] bg-[#FBF9F4]/92 px-3 py-1 text-[0.94rem] text-[#1E1D1B] sm:text-[1rem]"
+          style={{ lineHeight: 1.8 }}
         >
           {page.quoteBn}
         </p>
-        {page.quoteEn && (
-          <p className="font-display mt-1.5 text-[0.82rem] italic text-[#5C5852]">
-            {page.quoteEn}
-          </p>
-        )}
       </div>
     </div>
   );
@@ -298,13 +293,16 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
         }}
       />
 
+      {/* Synchronized micro 010101 texture over the colour-matched ambient backdrop */}
+      <div aria-hidden="true" className="binary-backdrop fixed inset-0 z-0" />
+
       {/* Subtle static film grain across the ambient table */}
-      <div className="film-grain pointer-events-none fixed inset-0 z-0 opacity-[0.035]" />
+      <div className="film-grain pointer-events-none fixed inset-0 z-0 opacity-[0.03]" />
 
       {/* Top minimal header bar (in the ambient space above the book) */}
       <header className="relative z-20 flex w-full max-w-[560px] items-center justify-between px-5 pt-4 sm:pt-6">
-        <span className="font-display text-[1rem] tracking-[0.06em] text-[#1E1D1B]/80">
-          Pressed Flowers
+        <span className="font-display text-[1.05rem] tracking-[0.06em] text-[#1E1D1B]/85">
+          Pressed Flower
         </span>
         {revealed && (
           <button
@@ -363,22 +361,19 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
                   WebkitBackfaceVisibility: 'hidden',
                   willChange: 'transform, opacity',
                 }}
-                className="absolute inset-0 overflow-hidden rounded-[3px] bg-[#FBF9F4]"
+                className="binary-page absolute inset-0 overflow-hidden rounded-[3px] bg-[#FBF9F4]"
               >
                 {/* Page 0: Opening Dedication */}
                 {pageIndex === 0 && (
                   <div className="flex h-full w-full flex-col items-center justify-center px-8 text-center">
                     <PressedBloom size={52} className="mb-6" />
-                    <span className="font-ui text-[0.66rem] uppercase tracking-[0.26em] text-[#5C5852]">
-                      {OPENING_DEDICATION.eyebrow}
-                    </span>
-                    <h1 className="font-display mt-3 text-[2.2rem] font-light tracking-[0.03em] text-[#1E1D1B] sm:text-[2.5rem]">
+                    <h1 className="font-display text-[2.25rem] font-light tracking-[0.04em] text-[#1E1D1B] sm:text-[2.55rem]">
                       {OPENING_DEDICATION.title}
                     </h1>
                     <ChapterLeaf className="my-5 opacity-80" />
                     <p
                       lang="bn"
-                      className="max-w-[290px] text-[0.98rem] text-[#5C5852]"
+                      className="max-w-[280px] rounded-[2px] bg-[#FBF9F4]/92 px-3 py-1 text-[0.98rem] text-[#5C5852]"
                       style={{ lineHeight: 1.85 }}
                     >
                       {OPENING_DEDICATION.subtitleBn}
@@ -386,7 +381,7 @@ export function Album({ onReplay, onToggleAudio, isMuted, revealed }: AlbumProps
                     <button
                       type="button"
                       onClick={goNext}
-                      className="font-ui mt-10 inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#D9D4CA] bg-[#F4F1EA] px-6 text-[0.7rem] uppercase tracking-[0.22em] text-[#1E1D1B] transition-colors hover:border-[#A8877F]"
+                      className="font-ui mt-10 inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#D9D4CA] bg-[#FBF9F4]/95 px-6 text-[0.7rem] uppercase tracking-[0.22em] text-[#1E1D1B] transition-colors hover:border-[#A8877F]"
                     >
                       Turn page <span aria-hidden="true">→</span>
                     </button>

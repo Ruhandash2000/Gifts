@@ -245,7 +245,7 @@ export function IntroFilm({
               className="flex flex-col items-center gap-5"
             >
               <h1 className="font-display text-[2.3rem] font-light tracking-[0.05em] text-[#1E1D1B] sm:text-[2.7rem]">
-                Pressed Flowers
+                Pressed Flower
               </h1>
               <span className="h-px w-11 bg-[#5C5852]/40" aria-hidden="true" />
               <span className="font-ui inline-flex min-h-[48px] items-center text-[0.76rem] uppercase tracking-[0.24em] text-[#5C5852]">
