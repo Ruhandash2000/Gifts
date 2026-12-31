@@ -25,6 +25,7 @@ export function useAmbientAudio() {
   const volumeRef = useRef(DEFAULT_VOLUME);
   const mutedRef = useRef(false);
   const startedRef = useRef(false);
+  const duckedForVideoRef = useRef(false);
 
   const [trackIndex, setTrackIndex] = useState(0);
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
@@ -212,6 +213,26 @@ export function useAmbientAudio() {
     };
   }, []);
 
+  const pauseForVideo = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !startedRef.current || mutedRef.current || audio.paused) return;
+    duckedForVideoRef.current = true;
+    audio.pause();
+    setIsPlaying(false);
+  }, []);
+
+  const resumeAfterVideo = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !duckedForVideoRef.current) return;
+    duckedForVideoRef.current = false;
+    if (!mutedRef.current && startedRef.current) {
+      audio
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => {});
+    }
+  }, []);
+
   return {
     isPlaying,
     isMuted,
@@ -223,5 +244,7 @@ export function useAmbientAudio() {
     toggleMute,
     setVolume,
     selectTrack,
+    pauseForVideo,
+    resumeAfterVideo,
   };
 }

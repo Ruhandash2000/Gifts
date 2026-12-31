@@ -41,6 +41,8 @@ export function App() {
           onToggleAudio={audio.toggleMute}
           onVolumeChange={audio.setVolume}
           onSelectTrack={audio.selectTrack}
+          onVideoAudioStart={audio.pauseForVideo}
+          onVideoAudioStop={audio.resumeAfterVideo}
           onPageTurn={pageTurn.playPageTurn}
           revealed={!filmActive}
         />

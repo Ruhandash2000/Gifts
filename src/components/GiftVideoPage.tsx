@@ -1,0 +1,199 @@
+import { useEffect, useRef, useState } from 'react';
+import type { GiftVideo } from '../content/gifts';
+import { PauseIcon, PlayIcon, VolumeOffIcon, VolumeOnIcon } from './Icons';
+
+interface GiftVideoPageProps {
+  chapter: string;
+  displayPageNumber: string;
+  video: GiftVideo;
+  quoteBn: string;
+  onVideoAudioStart: () => void;
+  onVideoAudioStop: () => void;
+}
+
+export function GiftVideoPage({
+  chapter,
+  displayPageNumber,
+  video,
+  quoteBn,
+  onVideoAudioStart,
+  onVideoAudioStop,
+}: GiftVideoPageProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(!video.hasAudio);
+  const [progress, setProgress] = useState(0);
+
+  // Resume ambient music cleanly if she turns the page while a video with sound is playing
+  useEffect(() => {
+    return () => {
+      onVideoAudioStop();
+    };
+  }, [onVideoAudioStop]);
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) {
+      if (video.hasAudio && !isMuted) {
+        v.muted = false;
+        onVideoAudioStart();
+      } else {
+        v.muted = true;
+      }
+      v.play()
+        .then(() => setIsPlaying(true))
+        .catch(() => {
+          // Fallback muted play if browser requires mute
+          v.muted = true;
+          setIsMuted(true);
+          onVideoAudioStop();
+          v.play()
+            .then(() => setIsPlaying(true))
+            .catch(() => {});
+        });
+    } else {
+      v.pause();
+      setIsPlaying(false);
+      onVideoAudioStop();
+    }
+  };
+
+  const toggleMute = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const v = videoRef.current;
+    if (!v || !video.hasAudio) return;
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    v.muted = nextMuted;
+    if (isPlaying) {
+      if (nextMuted) onVideoAudioStop();
+      else onVideoAudioStart();
+    }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.stopPropagation();
+    const v = videoRef.current;
+    if (!v || !v.duration) return;
+    const pct = Number(e.target.value);
+    v.currentTime = (pct / 100) * v.duration;
+    setProgress(pct);
+  };
+
+  return (
+    <div className="flex h-full w-full flex-col justify-between p-4 sm:p-6">
+      {/* Top header */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2">
+        <span lang="bn" className="text-[0.8rem] text-[var(--graphite)]" style={{ lineHeight: 1.35 }}>
+          {chapter}
+        </span>
+        <span lang="bn" className="text-[0.76rem] text-[var(--graphite)]/75" style={{ lineHeight: 1.35 }}>
+          {displayPageNumber}
+        </span>
+      </div>
+
+      {/* Center matted video print */}
+      <div className="flex flex-1 items-center justify-center py-4">
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            togglePlay();
+          }}
+          className="relative flex flex-col rounded-[4px] border border-[var(--hairline)] bg-[#FFFFFF] p-2 pb-3 shadow-[var(--shadow-soft)]"
+        >
+          <div className="relative overflow-hidden rounded-[2px] bg-[#1A1917]">
+            <video
+              ref={videoRef}
+              src={video.src}
+              poster={video.poster}
+              playsInline
+              muted={isMuted}
+              preload="metadata"
+              onTimeUpdate={() => {
+                const v = videoRef.current;
+                if (v && v.duration) setProgress((v.currentTime / v.duration) * 100);
+              }}
+              onEnded={() => {
+                setIsPlaying(false);
+                setProgress(0);
+                onVideoAudioStop();
+              }}
+              className="block max-h-[46svh] w-auto max-w-full cursor-pointer object-contain"
+            />
+
+            {/* Center play overlay when paused */}
+            {!isPlaying && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#1A1917]/22">
+                <span className="glass-pill inline-flex h-12 w-12 items-center justify-center rounded-full text-[var(--charcoal)]">
+                  <PlayIcon size={18} className="translate-x-0.5" />
+                </span>
+              </div>
+            )}
+
+            {/* Top-right sound control on the video */}
+            <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5">
+              {video.hasAudio ? (
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={isMuted ? 'ভিডিওর শব্দ চালু করো' : 'ভিডিওর শব্দ বন্ধ করো'}
+                  className="ui-lift glass-pill inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[0.7rem] text-[var(--charcoal)]"
+                >
+                  {isMuted ? <VolumeOffIcon size={13} /> : <VolumeOnIcon size={13} className="text-[var(--accent)]" />}
+                  <span lang="bn" style={{ lineHeight: 1.2 }}>
+                    {isMuted ? 'নিঃশব্দ' : 'শব্দ'}
+                  </span>
+                </button>
+              ) : (
+                <span
+                  lang="bn"
+                  className="rounded-full bg-[#1A1917]/55 px-2.5 py-1 text-[0.68rem] text-[#FBF9F4]"
+                  style={{ lineHeight: 1.2 }}
+                >
+                  নিঃশব্দ ক্লিপ
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Compact video controls bar right inside the mat */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="mt-2 flex items-center gap-2 px-1"
+          >
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={isPlaying ? 'থামাও' : 'চালাও'}
+              className="ui-lift inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--hairline)] bg-[#F4F1EA] text-[var(--charcoal)]"
+            >
+              {isPlaying ? <PauseIcon size={12} /> : <PlayIcon size={12} className="translate-x-[1px]" />}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={0.5}
+              value={progress}
+              onChange={handleSeek}
+              aria-label="ভিডিওর সময়"
+              className="h-1 w-full cursor-pointer accent-[var(--accent)]"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Matched Bengali caption */}
+      <div className="border-t border-[var(--hairline)] pt-3 text-center">
+        <p
+          lang="bn"
+          className="mx-auto max-w-[340px] text-[0.94rem] text-[var(--charcoal)] sm:text-[1rem]"
+          style={{ lineHeight: 1.78, textWrap: 'balance' }}
+        >
+          {quoteBn}
+        </p>
+      </div>
+    </div>
+  );
+}

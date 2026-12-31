@@ -8,19 +8,30 @@ import {
   type AlbumPage,
   type AlbumPhoto,
 } from '../content/album';
+import {
+  GIFT_PAGES,
+  GIFT_PHOTOS,
+  GIFTS_DIVIDER,
+  type GiftPage,
+} from '../content/gifts';
 import { BinaryAmbientBackdrop } from './BinaryAmbientBackdrop';
 import { AudioControl } from './AudioControl';
 import { FlowerLogo } from './flora/FlowerLogo';
 import { PressedBloom } from './flora/Botanicals';
 import { ClosingToken } from './ClosingToken';
+import { GiftVideoPage } from './GiftVideoPage';
 import { Lightbox } from './Lightbox';
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from './Icons';
+
+const ALL_LIGHTBOX_PHOTOS: AlbumPhoto[] = [...ALBUM_PHOTOS, ...GIFT_PHOTOS];
 
 interface AlbumProps {
   onReplay: () => void;
   onToggleAudio: () => void;
   onVolumeChange: (v: number) => void;
   onSelectTrack: (idx: number) => void;
+  onVideoAudioStart: () => void;
+  onVideoAudioStop: () => void;
   onPageTurn: () => void;
   isMuted: boolean;
   volume: number;
@@ -248,6 +259,8 @@ export function Album({
   onToggleAudio,
   onVolumeChange,
   onSelectTrack,
+  onVideoAudioStart,
+  onVideoAudioStop,
   onPageTurn,
   isMuted,
   volume,
@@ -255,7 +268,10 @@ export function Album({
   revealed,
 }: AlbumProps) {
   const prefersReduced = useReducedMotion();
-  const totalPages = ALBUM_PAGES.length + 2; // 0 = Opening, 1..63 = Photos, 64 = Token
+  const giftsDividerIndex = ALBUM_PAGES.length + 1;
+  const giftsStartIndex = ALBUM_PAGES.length + 2;
+  const giftsEndIndex = giftsStartIndex + GIFT_PAGES.length - 1;
+  const totalPages = giftsEndIndex + 2; // 0 = Opening, 1..63 = Photos, 64 = Gifts Divider, 65..91 = Gifts, 92 = Closing Token
   const [pageIndex, setPageIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -279,19 +295,28 @@ export function Album({
   const goNext = useCallback(() => goToPage(pageIndex + 1), [goToPage, pageIndex]);
   const goPrev = useCallback(() => goToPage(pageIndex - 1), [goToPage, pageIndex]);
 
-  // Preload neighboring pages for zero-lag flipping across all 101 photos
+  // Preload neighboring pages for zero-lag flipping across all photos & gifts
   useEffect(() => {
     const neighbors = [pageIndex - 1, pageIndex + 1, pageIndex + 2];
     for (const idx of neighbors) {
-      const p = idx >= 1 && idx <= ALBUM_PAGES.length ? ALBUM_PAGES[idx - 1] : null;
-      if (p) {
-        p.photos.forEach((ph) => {
+      if (idx >= 1 && idx <= ALBUM_PAGES.length) {
+        ALBUM_PAGES[idx - 1].photos.forEach((ph) => {
           const img = new Image();
           img.src = ph.src;
         });
+      } else if (idx >= giftsStartIndex && idx <= giftsEndIndex) {
+        const gp = GIFT_PAGES[idx - giftsStartIndex];
+        gp.photos?.forEach((ph) => {
+          const img = new Image();
+          img.src = ph.src;
+        });
+        if (gp.video) {
+          const img = new Image();
+          img.src = gp.video.poster;
+        }
       }
     }
-  }, [pageIndex]);
+  }, [pageIndex, giftsStartIndex, giftsEndIndex]);
 
   // Desktop arrow keys (skip if range slider is focused to prevent double-jump)
   useEffect(() => {
@@ -311,20 +336,31 @@ export function Album({
 
   const currentAlbumPage =
     pageIndex >= 1 && pageIndex <= ALBUM_PAGES.length ? ALBUM_PAGES[pageIndex - 1] : null;
+  const currentGiftPage: GiftPage | null =
+    pageIndex >= giftsStartIndex && pageIndex <= giftsEndIndex
+      ? GIFT_PAGES[pageIndex - giftsStartIndex]
+      : null;
 
   const ambient = useMemo(() => {
-    if (!currentAlbumPage) {
-      return { primary: '#EDE7DC', secondary: '#E5D8D1', accent: '#A8877F' };
+    if (currentAlbumPage) {
+      return {
+        primary: currentAlbumPage.bgPrimary,
+        secondary: currentAlbumPage.bgSecondary,
+        accent: currentAlbumPage.accent,
+      };
     }
-    return {
-      primary: currentAlbumPage.bgPrimary,
-      secondary: currentAlbumPage.bgSecondary,
-      accent: currentAlbumPage.accent,
-    };
-  }, [currentAlbumPage]);
+    if (currentGiftPage) {
+      return {
+        primary: currentGiftPage.bgPrimary,
+        secondary: currentGiftPage.bgSecondary,
+        accent: currentGiftPage.accent,
+      };
+    }
+    return { primary: '#EDE7DC', secondary: '#E5D8D1', accent: '#8F655D' };
+  }, [currentAlbumPage, currentGiftPage]);
 
   const openLightboxById = useCallback((photoId: string) => {
-    const idx = ALBUM_PHOTOS.findIndex((p) => p.id === photoId);
+    const idx = ALL_LIGHTBOX_PHOTOS.findIndex((p) => p.id === photoId);
     if (idx >= 0) setLightboxIndex(idx);
   }, []);
 
@@ -570,7 +606,80 @@ export function Album({
                   />
                 )}
 
-                {/* Final Page (Page 64): Closing Keepsake Token */}
+                {/* Dedicated Divider Page: তোমার দেওয়া উপহার */}
+                {pageIndex === giftsDividerIndex && (
+                  <div className="relative flex h-full w-full flex-col items-center justify-center p-8 text-center">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-4 rounded-[4px] border border-[var(--hairline)]"
+                    />
+                    <PressedBloom size={52} className="mb-6" />
+                    <span
+                      lang="bn"
+                      className="text-[0.75rem] text-[var(--accent)]"
+                      style={{ lineHeight: 1.4 }}
+                    >
+                      {GIFTS_DIVIDER.eyebrowBn}
+                    </span>
+                    <span aria-hidden="true" className="my-4 h-px w-8 bg-[var(--hairline-strong)]" />
+                    <h2
+                      lang="bn"
+                      className="font-display text-[1.45rem] font-normal text-[var(--charcoal)]"
+                      style={{ lineHeight: 1.45 }}
+                    >
+                      {GIFTS_DIVIDER.titleBn}
+                    </h2>
+                    <p
+                      lang="bn"
+                      className="mt-4 max-w-[280px] text-[0.94rem] text-[var(--graphite)]"
+                      style={{ lineHeight: 1.85, textWrap: 'balance' }}
+                    >
+                      {GIFTS_DIVIDER.subtitleBn}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={goNext}
+                      className="ui-lift glass-pill mt-8 inline-flex h-11 items-center gap-2 rounded-full px-6 text-[0.875rem] text-[var(--charcoal)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+                    >
+                      <span lang="bn" style={{ lineHeight: 1.2 }}>
+                        {GIFTS_DIVIDER.ctaBn}
+                      </span>
+                      <ArrowRightIcon size={15} className="text-[var(--accent)]" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Curated Gift Photo & Video Pages */}
+                {currentGiftPage && currentGiftPage.layout === 'video' && currentGiftPage.video && (
+                  <GiftVideoPage
+                    chapter={currentGiftPage.chapter}
+                    displayPageNumber={toBnNumber(pageIndex + 1)}
+                    video={currentGiftPage.video}
+                    quoteBn={currentGiftPage.quoteBn}
+                    onVideoAudioStart={onVideoAudioStart}
+                    onVideoAudioStop={onVideoAudioStop}
+                  />
+                )}
+
+                {currentGiftPage && currentGiftPage.layout !== 'video' && currentGiftPage.photos && (
+                  <PhotoPageContent
+                    page={{
+                      pageNumber: pageIndex + 1,
+                      chapter: currentGiftPage.chapter,
+                      layout: currentGiftPage.layout,
+                      photos: currentGiftPage.photos,
+                      quoteBn: currentGiftPage.quoteBn,
+                      bgPrimary: currentGiftPage.bgPrimary,
+                      bgSecondary: currentGiftPage.bgSecondary,
+                      accent: currentGiftPage.accent,
+                    }}
+                    displayPageNumber={pageIndex + 1}
+                    onOpenPhoto={openLightboxById}
+                    onOpenChapterToken={() => {}}
+                  />
+                )}
+
+                {/* Final Page: Closing Keepsake Token */}
                 {pageIndex === totalPages - 1 && <ClosingToken onReplay={onReplay} />}
 
                 {/* Subtle tactile page-corner curl on bottom-right to turn to next page */}
@@ -710,7 +819,7 @@ export function Album({
       </footer>
 
       <Lightbox
-        photos={ALBUM_PHOTOS}
+        photos={ALL_LIGHTBOX_PHOTOS}
         activeIndex={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
         onChangeIndex={setLightboxIndex}

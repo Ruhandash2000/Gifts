@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PHOTO_CAPTION_BY_ID, type AlbumPhoto } from '../content/album';
+import { GIFT_PAGES } from '../content/gifts';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -8,6 +9,10 @@ import {
   MinusIcon,
   PlusIcon,
 } from './Icons';
+
+const GIFT_CAPTION_BY_ID: Record<string, string> = Object.fromEntries(
+  GIFT_PAGES.flatMap((p) => (p.photos ?? []).map((ph) => [ph.id, p.quoteBn]))
+);
 
 interface LightboxProps {
   photos: AlbumPhoto[];
@@ -37,7 +42,9 @@ export function Lightbox({
 
   const isOpen = activeIndex !== null;
   const photo = activeIndex !== null ? photos[activeIndex] : null;
-  const caption = photo ? PHOTO_CAPTION_BY_ID[photo.id] : '';
+  const caption = photo
+    ? PHOTO_CAPTION_BY_ID[photo.id] ?? GIFT_CAPTION_BY_ID[photo.id] ?? ''
+    : '';
 
   useEffect(() => {
     setZoomed(false);
