@@ -173,7 +173,7 @@ export function Lightbox({
                 type="button"
                 onClick={handleClose}
                 aria-label="Close photograph"
-                className="ui-lift inline-flex h-10 min-w-[48px] items-center justify-center gap-1.5 rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/12 px-4 text-[0.8rem] text-[#F4F1EA] hover:bg-[#F4F1EA]/22"
+                className="ui-lift inline-flex h-10 min-w-[52px] items-center justify-center gap-1.5 rounded-full border border-[#E07474]/55 bg-[#A63A3A]/30 px-4 text-[0.8rem] font-medium text-[#FFE8E8] shadow-[0_4px_14px_-4px_rgba(166,58,58,0.45)] hover:border-[#E07474]/85 hover:bg-[#A63A3A]/45 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E07474]"
               >
                 <CloseIcon size={14} />
                 <span lang="bn" style={{ lineHeight: 1.2 }}>

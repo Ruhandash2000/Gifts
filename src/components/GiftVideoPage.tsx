@@ -94,11 +94,21 @@ export function GiftVideoPage({
   return (
     <div className="flex h-full w-full flex-col justify-between p-4 sm:p-6">
       {/* Top header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2">
-        <span lang="bn" className="text-[0.8rem] text-[var(--graphite)]" style={{ lineHeight: 1.35 }}>
-          {chapter}
-        </span>
-        <span lang="bn" className="text-[0.76rem] text-[var(--graphite)]/75" style={{ lineHeight: 1.35 }}>
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2.5">
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]/75"
+          />
+          <span lang="bn" className="text-[0.82rem] text-[var(--charcoal)]/85" style={{ lineHeight: 1.35 }}>
+            {chapter}
+          </span>
+        </div>
+        <span
+          lang="bn"
+          className="inline-flex min-w-[28px] items-center justify-center rounded-full border border-[var(--hairline)] bg-[#F4F1EA]/90 px-2 py-0.5 text-[0.72rem] text-[var(--graphite)]"
+          style={{ lineHeight: 1.2 }}
+        >
           {displayPageNumber}
         </span>
       </div>
@@ -110,9 +120,9 @@ export function GiftVideoPage({
             e.stopPropagation();
             togglePlay();
           }}
-          className="relative flex flex-col rounded-[4px] border border-[var(--hairline)] bg-[#FFFFFF] p-2 pb-3 shadow-[var(--shadow-soft)]"
+          className="relative flex w-full max-w-[292px] flex-col rounded-[6px] border border-[var(--hairline-strong)] bg-[#FFFFFF] p-2.5 pb-3 shadow-[var(--shadow-soft)] ring-1 ring-inset ring-[var(--hairline)]"
         >
-          <div className="relative overflow-hidden rounded-[2px] bg-[#1A1917]">
+          <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-[3px] border border-[#1A1917]/12 bg-[#ECE8DF]">
             <video
               ref={videoRef}
               src={video.src}
@@ -151,15 +161,23 @@ export function GiftVideoPage({
             )}
 
             {/* Top-right sound control on the video */}
-            <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5">
+            <div className="absolute right-2 top-2 z-20 flex items-center gap-1.5">
               {video.hasAudio ? (
                 <button
                   type="button"
                   onClick={toggleMute}
                   aria-label={isMuted ? 'ভিডিওর শব্দ চালু করো' : 'ভিডিওর শব্দ বন্ধ করো'}
-                  className="ui-lift glass-pill inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[0.7rem] text-[var(--charcoal)]"
+                  className={`ui-lift inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[0.7rem] font-medium ${
+                    isMuted
+                      ? 'btn-close-red'
+                      : 'glass-pill text-[var(--charcoal)]'
+                  }`}
                 >
-                  {isMuted ? <VolumeOffIcon size={13} /> : <VolumeOnIcon size={13} className="text-[var(--accent)]" />}
+                  {isMuted ? (
+                    <VolumeOffIcon size={13} className="text-[var(--danger)]" />
+                  ) : (
+                    <VolumeOnIcon size={13} className="text-[var(--accent)]" />
+                  )}
                   <span lang="bn" style={{ lineHeight: 1.2 }}>
                     {isMuted ? 'নিঃশব্দ' : 'শব্দ'}
                   </span>
@@ -201,7 +219,7 @@ export function GiftVideoPage({
             />
             <span
               lang="bn"
-              className="shrink-0 text-[0.68rem] tabular-nums text-[var(--graphite)]"
+              className="shrink-0 rounded-full border border-[var(--hairline)] bg-[#F4F1EA] px-2 py-0.5 text-[0.66rem] tabular-nums text-[var(--graphite)]"
               style={{ lineHeight: 1.2 }}
             >
               {fmtBnTime(currentSec)} / {fmtBnTime(durationSec)}

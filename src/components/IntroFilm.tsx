@@ -195,7 +195,7 @@ export function IntroFilm({
           onTimeUpdate={handleTimeUpdate}
           onEnded={() => setFilmEnded(true)}
           onError={() => setFilmEnded(true)}
-          className="relative z-10 h-full w-full object-cover md:max-w-[56.25svh] md:[mask-image:linear-gradient(to_right,transparent_0%,black_12%,black_88%,transparent_100%)]"
+          className="relative z-10 h-full w-full object-cover md:max-w-[56.25svh] md:[mask-image:linear-gradient(to_right,transparent_0%,black_18%,black_82%,transparent_100%)]"
         />
 
         {started && isBuffering && !filmEnded && (

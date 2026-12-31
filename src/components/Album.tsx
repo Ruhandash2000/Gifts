@@ -21,7 +21,7 @@ import { PressedBloom } from './flora/Botanicals';
 import { ClosingToken } from './ClosingToken';
 import { GiftVideoPage } from './GiftVideoPage';
 import { Lightbox } from './Lightbox';
-import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from './Icons';
+import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './Icons';
 
 const ALL_LIGHTBOX_PHOTOS: AlbumPhoto[] = [...ALBUM_PHOTOS, ...GIFT_PHOTOS];
 
@@ -134,9 +134,9 @@ function MattedPrint({
         onOpen(photo.id);
       }}
       aria-label={`View ${photo.alt} full screen`}
-      className={`ui-lift group block rounded-[4px] border border-[var(--hairline)] bg-[#FFFFFF] p-2 pb-4 text-left shadow-[var(--shadow-soft)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${className}`}
+      className={`ui-lift group block rounded-[5px] border border-[var(--hairline-strong)] bg-[#FFFFFF] p-2 pb-4 text-left shadow-[var(--shadow-soft)] ring-1 ring-inset ring-[var(--hairline)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${className}`}
     >
-      <div className="photo-gloss overflow-hidden bg-[#ECE8DF]">
+      <div className="photo-gloss overflow-hidden rounded-[2px] border border-[#1A1917]/10 bg-[#ECE8DF]">
         <img
           src={photo.src}
           width={photo.width}
@@ -167,10 +167,14 @@ function PhotoPageContent({
 
   return (
     <div className="flex h-full w-full flex-col justify-between p-4 sm:p-6">
-      {/* Top chapter header with synced page number & optional interactive chapter token seal */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2">
+      {/* Top chapter header with subtle rose marker, token seal, & bordered page-number badge */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2.5">
         <div className="flex items-center gap-2">
-          <span lang="bn" className="text-[0.8rem] text-[var(--graphite)]" style={{ lineHeight: 1.35 }}>
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]/75"
+          />
+          <span lang="bn" className="text-[0.82rem] text-[var(--charcoal)]/85" style={{ lineHeight: 1.35 }}>
             {page.chapter}
           </span>
           {hasChapterToken && tokenMeta && (
@@ -180,7 +184,7 @@ function PhotoPageContent({
                 e.stopPropagation();
                 onOpenChapterToken(page.chapter);
               }}
-              className="ui-lift seal-glow inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-0.5 text-[0.72rem] text-[var(--accent)] hover:border-[var(--accent)]"
+              className="ui-lift seal-glow inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/45 bg-[var(--accent-soft)] px-3 py-0.5 text-[0.72rem] font-medium text-[var(--accent)] hover:border-[var(--accent)]"
             >
               <span aria-hidden="true">✿</span>
               <span lang="bn" style={{ lineHeight: 1.2 }}>
@@ -189,7 +193,11 @@ function PhotoPageContent({
             </button>
           )}
         </div>
-        <span lang="bn" className="text-[0.74rem] text-[#5C5852]/80" style={{ lineHeight: 1.35 }}>
+        <span
+          lang="bn"
+          className="inline-flex min-w-[28px] items-center justify-center rounded-full border border-[var(--hairline)] bg-[#F4F1EA]/90 px-2 py-0.5 text-[0.72rem] text-[var(--graphite)]"
+          style={{ lineHeight: 1.2 }}
+        >
           {toBnNumber(displayPageNumber)}
         </span>
       </div>
@@ -542,7 +550,7 @@ export function Album({
             className="surface-elevated relative h-full w-full bg-[#FBF9F4]"
             style={{ perspective: '1250px', transformStyle: 'preserve-3d' }}
           >
-            {/* Subtle clothbound left spine crease */}
+            {/* Subtle clothbound left spine crease + delicate hand-bound stitch marks */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 left-0 z-30 w-5 rounded-l-[2px]"
@@ -550,7 +558,9 @@ export function Album({
                 background:
                   'linear-gradient(90deg, rgba(30,29,27,0.14) 0%, rgba(30,29,27,0.04) 38%, rgba(255,255,255,0.24) 60%, transparent 100%)',
               }}
-            />
+            >
+              <div className="spine-stitches absolute inset-y-6 left-[5px] w-[1.5px]" />
+            </div>
 
             {/* 3D Animated Turning Page with live drag-lift + dynamic lighting shadow */}
             <AnimatePresence initial={false} custom={direction} mode="sync">
@@ -619,13 +629,13 @@ export function Album({
                   <div className="relative flex h-full w-full flex-col items-center justify-center p-8 text-center">
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-4 rounded-[4px] border border-[var(--hairline)]"
+                      className="corner-ticks pointer-events-none absolute inset-4 rounded-[4px] border border-[var(--hairline-strong)]"
                     />
                     <FlowerLogo size={80} className="mb-6" />
                     <span
                       lang="bn"
-                      className="text-[0.75rem] text-[var(--accent)]"
-                      style={{ lineHeight: 1.4 }}
+                      className="rounded-full border border-[var(--accent)]/35 bg-[var(--accent-soft)] px-3.5 py-1 text-[0.75rem] text-[var(--accent)]"
+                      style={{ lineHeight: 1.3 }}
                     >
                       {OPENING_DEDICATION.eyebrowBn}
                     </span>
@@ -679,13 +689,13 @@ export function Album({
                   <div className="relative flex h-full w-full flex-col items-center justify-center p-8 text-center">
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-4 rounded-[4px] border border-[var(--hairline)]"
+                      className="corner-ticks pointer-events-none absolute inset-4 rounded-[4px] border border-[var(--hairline-strong)]"
                     />
                     <PressedBloom size={52} className="mb-6" />
                     <span
                       lang="bn"
-                      className="text-[0.75rem] text-[var(--accent)]"
-                      style={{ lineHeight: 1.4 }}
+                      className="rounded-full border border-[var(--accent)]/35 bg-[var(--accent-soft)] px-3.5 py-1 text-[0.75rem] text-[var(--accent)]"
+                      style={{ lineHeight: 1.3 }}
                     >
                       {GIFTS_DIVIDER.eyebrowBn}
                     </span>
@@ -799,24 +809,33 @@ export function Album({
                     exit={{ opacity: 0, scale: 0.96, y: 6 }}
                     transition={{ duration: 0.4, ease: PAGE_EASE }}
                     onClick={(e) => e.stopPropagation()}
-                    className="flex w-full max-w-[304px] flex-col items-center rounded-[12px] border border-[var(--hairline)] bg-[#FBF9F4] p-6 text-center shadow-[var(--shadow-elevated)]"
+                    className="relative flex w-full max-w-[304px] flex-col items-center rounded-[12px] border border-[var(--hairline-strong)] bg-[#FBF9F4] p-7 text-center shadow-[var(--shadow-elevated)]"
                   >
+                    <div
+                      aria-hidden="true"
+                      className="corner-ticks pointer-events-none absolute inset-3 rounded-[6px] border border-[var(--hairline)]"
+                    />
                     <PressedBloom size={34} className="mb-3" />
-                    <span lang="bn" className="text-[0.75rem] text-[#A8877F]" style={{ lineHeight: 1.3 }}>
+                    <span
+                      lang="bn"
+                      className="rounded-full border border-[var(--accent)]/35 bg-[var(--accent-soft)] px-3 py-0.5 text-[0.75rem] text-[var(--accent)]"
+                      style={{ lineHeight: 1.3 }}
+                    >
                       {activeTokenChapter}
                     </span>
                     <p
                       lang="bn"
-                      className="mt-3 text-[0.94rem] text-[#1E1D1B]"
-                      style={{ lineHeight: 1.82 }}
+                      className="mt-4 text-[0.94rem] text-[var(--charcoal)]"
+                      style={{ lineHeight: 1.85, textWrap: 'balance' }}
                     >
                       {activeToken.note}
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTokenChapter(null)}
-                      className="mt-5 inline-flex h-9 items-center rounded-full border border-[#D9D4CA] bg-[#F4F1EA] px-4 text-[0.76rem] text-[#5C5852] transition-colors hover:text-[#1E1D1B]"
+                      className="ui-lift btn-close-red relative z-10 mt-6 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[0.76rem] font-medium focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--danger)]"
                     >
+                      <CloseIcon size={13} />
                       <span lang="bn" style={{ lineHeight: 1.2 }}>
                         বন্ধ করো
                       </span>

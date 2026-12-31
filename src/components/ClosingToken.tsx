@@ -51,10 +51,10 @@ export function ClosingToken({ onReplay }: ClosingTokenProps) {
           ))}
         </div>
       )}
-      {/* Subtle stationery inner hairline frame */}
+      {/* Subtle stationery inner hairline frame with L-shaped archival corner marks */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-4 rounded-[6px] border border-[var(--hairline)]"
+        className="corner-ticks pointer-events-none absolute inset-4 rounded-[4px] border border-[var(--hairline-strong)]"
       />
 
       <AnimatePresence mode="wait">
@@ -70,11 +70,11 @@ export function ClosingToken({ onReplay }: ClosingTokenProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -4 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="ui-lift group relative flex min-h-[208px] w-full max-w-[280px] flex-col items-center justify-center gap-4 rounded-[6px] border border-[var(--hairline)] bg-[#F4F1EA]/90 p-8 shadow-[var(--shadow-soft)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+            className="ui-lift group relative flex min-h-[208px] w-full max-w-[280px] flex-col items-center justify-center gap-4 rounded-[6px] border border-[var(--hairline-strong)] bg-[#F4F1EA]/90 p-8 shadow-[var(--shadow-soft)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-2 rounded-[4px] border border-[var(--hairline)]"
+              className="corner-ticks pointer-events-none absolute inset-2.5 rounded-[4px] border border-[var(--hairline)]"
             />
             <PressedBloom
               size={44}
@@ -102,11 +102,11 @@ export function ClosingToken({ onReplay }: ClosingTokenProps) {
             initial={{ opacity: 0, y: 8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="relative flex w-full max-w-[320px] flex-col items-center rounded-[6px] border border-[var(--hairline)] bg-[#F4F1EA]/95 p-6 shadow-[var(--shadow-soft)] sm:p-8"
+            className="relative flex w-full max-w-[320px] flex-col items-center rounded-[6px] border border-[var(--hairline-strong)] bg-[#F4F1EA]/95 p-6 shadow-[var(--shadow-soft)] sm:p-8"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-2 rounded-[4px] border border-[var(--hairline)]"
+              className="corner-ticks pointer-events-none absolute inset-2.5 rounded-[4px] border border-[var(--hairline)]"
             />
             <PressedBloom size={34} className="mb-4 opacity-95" />
 

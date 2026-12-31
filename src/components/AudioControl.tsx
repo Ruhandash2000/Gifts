@@ -63,10 +63,14 @@ export function AudioControl({
         }}
         aria-expanded={open}
         aria-label="শব্দ ও ভলিউম কন্ট্রোল"
-        className="ui-lift glass-pill font-ui inline-flex h-10 min-w-[48px] items-center justify-center gap-2 rounded-full px-4 text-[0.75rem] font-medium text-[var(--charcoal)] hover:border-[var(--accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+        className={`ui-lift font-ui inline-flex h-10 min-w-[48px] items-center justify-center gap-2 rounded-full px-4 text-[0.75rem] font-medium focus:outline-none focus-visible:ring-1 ${
+          isMuted
+            ? 'btn-close-red focus-visible:ring-[var(--danger)]'
+            : 'glass-pill text-[var(--charcoal)] hover:border-[var(--accent)] focus-visible:ring-[var(--accent)]'
+        }`}
       >
         {isMuted ? (
-          <VolumeOffIcon size={15} className="text-[var(--graphite)]" />
+          <VolumeOffIcon size={15} className="text-[var(--danger)]" />
         ) : (
           <VolumeOnIcon size={15} className="text-[var(--accent)]" />
         )}
@@ -79,10 +83,10 @@ export function AudioControl({
         <div
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute right-0 top-12 z-50 w-60 rounded-[12px] border border-[var(--hairline)] bg-[#FBF9F4] p-4 shadow-[var(--shadow-elevated)]"
+          className="absolute right-0 top-12 z-50 w-60 rounded-[12px] border border-[var(--hairline-strong)] bg-[#FBF9F4] p-4 shadow-[var(--shadow-elevated)] ring-1 ring-inset ring-white/80"
         >
           {/* Header + Mute toggle */}
-          <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
             <span lang="bn" className="text-[0.8rem] text-[var(--graphite)]" style={{ lineHeight: 1.4 }}>
               ভলিউম ({isMuted ? '০%' : toBnPct(volume)})
             </span>
@@ -90,7 +94,11 @@ export function AudioControl({
               type="button"
               onClick={onToggleMute}
               lang="bn"
-              className="ui-lift rounded-full border border-[var(--hairline)] bg-[#F4F1EA] px-3 py-1 text-[0.75rem] text-[var(--charcoal)] hover:border-[var(--accent)]"
+              className={`ui-lift rounded-full px-3 py-1 text-[0.75rem] font-medium ${
+                isMuted
+                  ? 'border border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'btn-close-red'
+              }`}
               style={{ lineHeight: 1.3 }}
             >
               {isMuted ? 'চালু করো' : 'বন্ধ করো'}
